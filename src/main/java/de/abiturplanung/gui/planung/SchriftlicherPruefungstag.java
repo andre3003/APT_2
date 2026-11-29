@@ -1,4 +1,6 @@
 package de.abiturplanung.gui.planung;
+import de.abiturplanung.model.Kurs;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -61,5 +63,14 @@ public class SchriftlicherPruefungstag {
 
     public List<RaumbelegungAbiturklausuren> getRaumbelegungen() {
         return raumbelegungen;
+    }
+
+    public RaumbelegungAbiturklausuren ermittleRaumbelegungEinesKurses(Kurs kurs) {
+        for (RaumbelegungAbiturklausuren belegung : raumbelegungen) {
+            if (belegung.getKurse().contains(kurs)) {
+                return belegung;
+            }
+        }
+        return null;
     }
 }

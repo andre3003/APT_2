@@ -54,6 +54,7 @@ public class FormularModulPanel extends JPanel {
         muendlich.add(new DefaultMutableTreeNode(new FormularTreeEintrag(FormularTyp.INFORMATIONEN_VORSITZ_FPA_AB4, "Informationen Vorsitz FPA_Ab4")));
 
         schriftlich.add(new DefaultMutableTreeNode(new FormularTreeEintrag(FormularTyp.AKTENDECKELABITURKLAUSUR, "Aktendeckel Abiturklausur")));
+        schriftlich.add(new DefaultMutableTreeNode(new FormularTreeEintrag(FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG, "Niederschrift schriftliche Prüfung")));
         abiturFormulare.add(schriftlich);
         abiturFormulare.add(zaa);
 
@@ -101,6 +102,10 @@ public class FormularModulPanel extends JPanel {
 
             if (formular.getTyp() == FormularTyp.AKTENDECKELABITURKLAUSUR){
                 zeigeFormularVorschau(FormularTyp.AKTENDECKELABITURKLAUSUR);
+            }
+
+            if (formular.getTyp() == FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG){
+                zeigeFormularVorschau(FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG);
             }
         }
     }

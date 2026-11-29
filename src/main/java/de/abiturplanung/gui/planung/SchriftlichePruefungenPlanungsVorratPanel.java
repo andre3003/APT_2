@@ -97,4 +97,8 @@ public class SchriftlichePruefungenPlanungsVorratPanel extends JPanel {
         }
         return false;
     }
+
+    public void ansichtAktualisieren() {
+        tableModel.kurseEinlesen(aktuellerPruefungstag);
+    }
 }

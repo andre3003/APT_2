@@ -1,6 +1,7 @@
 package de.abiturplanung.gui.planung;
 
 import de.abiturplanung.model.Fach;
+import de.abiturplanung.model.Kurs;
 import de.abiturplanung.model.Kursart;
 
 import java.util.ArrayList;
@@ -16,6 +17,7 @@ public class Abiturklausur {
     private Integer auswahlzeit;
     private List<Hilfsmittel> hilfsmittel = new ArrayList<>();
     private SchriftlicherPruefungstag pruefungstag;
+    private List<Kurs> abikurse;
 
     public Abiturklausur(Fach fach, Kursart kursart) {
         this.fach = Objects.requireNonNull(fach);
@@ -56,7 +58,7 @@ public class Abiturklausur {
         this.auswahlzeit = auswahlzeit;
     }
 
-    public List<Hilfsmittel>  getHilfsmittel() {
+    public List<Hilfsmittel> getHilfsmittel() {
         return hilfsmittel;
     }
 
@@ -78,5 +80,20 @@ public class Abiturklausur {
         if (minuten != null && minuten < 0) {
             throw new IllegalArgumentException("Eine Zeitangabe darf nicht negativ sein.");
         }
+    }
+
+    public void addAbikurs(Kurs kurs) {
+        if (kurs == null) {
+            return;
+        }
+        abikurse.add(kurs);
+    }
+
+    public List<Kurs> getAbikurse() {
+        return abikurse;
+    }
+
+    public void setAbikurse(List<Kurs> kurse) {
+        abikurse = kurse;
     }
 }

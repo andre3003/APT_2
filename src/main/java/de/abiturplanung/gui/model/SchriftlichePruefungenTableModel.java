@@ -27,13 +27,11 @@ public class SchriftlichePruefungenTableModel extends AbstractTableModel {
     }
 
     private List<Kurs> kurseEinesPruefungstagsEinlesen(SchriftlicherPruefungstag pt) {
-        List<Kurs> alleKurse = abitur.getKurse();
         List<Kurs> result = new ArrayList<>();
-        for (Kurs kurs : alleKurse) {
-            for (Abiturklausur klausur : pt.getAbiturklausuren()) {
-                if (kurs.getFach() == klausur.getFach() && kurs.getKursart() == klausur.getKursart() && kurs.getAnzahlKlausurschreiber() != 0) {
+        for (Abiturklausur klausur : pt.getAbiturklausuren()) {
+            for (Kurs kurs : klausur.getAbikurse()) {
+                if (kurs.getAnzahlKlausurschreiber() > 0) {
                     result.add(kurs);
-                    break;
                 }
             }
         }

@@ -80,7 +80,7 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
         modulPanel.add(stammdatenPanel, Modul.STAMMDATEN.name());
         modulPanel.add(formularPanel, Modul.FORMULARE.name());
         modulPanel.add(schriftlichePruefungenPanel, Modul.SCHRIFTLICH.name());
-        zeigeModul(Modul.MUENDLICH_AB4);
+        zeigeModul(Modul.FORMULARE);
         statusleiste.setText("Datenbank: " + datenbank.getPfad().getFileName() + " | " + abitur.getPruefungen().size() + " Prüfungen geladen");
         add(modulPanel, BorderLayout.CENTER);
         add(statusleiste, BorderLayout.SOUTH);
@@ -517,5 +517,6 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
     private void ansichtenAktualisieren() {
         stammdatenPanel.ansichtAktualisieren();
         muendlichePruefungenPanel.ansichtAktualisieren();
+        schriftlichePruefungenPanel.ansichtenAktualisieren();
     }
 }

@@ -315,8 +315,9 @@ public class Datenbank {
             ladeRaumbelegungen(connection, abitur, schriftlicherTagMap);
             ladeKursRaumZuordnung(connection, abitur);
             ladeSchuldaten(connection, abitur);
-            abitur.setzeAnzahlAbiturientenProKurs();
         }
+        abitur.setzeAnzahlAbiturientenProKurs();
+        abitur.aktualisiereKursAbiturklausurZuordnung();
         return abitur;
     }
 

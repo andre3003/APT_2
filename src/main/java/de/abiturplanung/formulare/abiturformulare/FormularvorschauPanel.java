@@ -8,13 +8,13 @@ import java.io.File;
 import java.io.IOException;
 
 public class FormularvorschauPanel extends JPanel {
-    private final BufferedImage bild;
+    private BufferedImage bild = null; //Null-Initialisierung ist bei Attributvariablen eigentlich überflüssig. steht hier nur als Erinnerung an den Bug beim Laden mit einer RuntimeException,
 
     public FormularvorschauPanel(String bildPfad) {
         try {
             bild = ImageIO.read(new File(bildPfad));
         } catch (IOException e) {
-            throw new RuntimeException("Vorschaubild konnte nicht geladen werden: " + bildPfad, e);
+// Exception wird inm paintComponent abgefangen.
         }
         setBackground(Color.LIGHT_GRAY);
     }
@@ -22,7 +22,11 @@ public class FormularvorschauPanel extends JPanel {
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        if (bild == null) return;
+        if (bild == null) {
+            g.setColor(Color.DARK_GRAY);
+            g.drawString("Keine Formularvorschau verfügbar.", 20, 30);
+            return;
+        }
         int rand = 15;
         int breite = Math.max(0, getWidth() - 2 * rand);
         int hoehe = Math.max(0, getHeight() - 2 * rand);

@@ -52,6 +52,7 @@ public class SchriftlichePruefungenPanel extends JPanel {
         try {
             datenbank.fuegeSchriftlichenPruefungstagHinzu(pruefungstag);
             abitur.addSchriftlicherPruefungstag(pruefungstag);
+            abitur.aktualisiereKursAbiturklausurZuordnung();
             pruefungstagePanel.ansichtAktualisieren();
             pruefungstagePanel.zeigePruefungstag(pruefungstag);
         } catch (SQLException exception) {
@@ -213,5 +214,11 @@ public class SchriftlichePruefungenPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Das Datum konnte nicht geändert werden:\n" + e.getMessage(),
                     "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    public void ansichtenAktualisieren() {
+        pruefungstagePanel.ansichtAktualisieren();
+        planungsvorratPanel.ansichtAktualisieren();
+
     }
 }

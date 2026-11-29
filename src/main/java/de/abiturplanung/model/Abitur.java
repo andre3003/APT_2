@@ -1,5 +1,6 @@
 package de.abiturplanung.model;
 
+import de.abiturplanung.gui.planung.Abiturklausur;
 import de.abiturplanung.gui.planung.Hilfsmittel;
 import de.abiturplanung.gui.planung.RaumbelegungAbiturklausuren;
 import de.abiturplanung.gui.planung.SchriftlicherPruefungstag;
@@ -31,6 +32,8 @@ public class Abitur {
     private final List<SchriftlicherPruefungstag> schriftlichePruefungstage = new ArrayList<>();
 
     private List<Hilfsmittel> hilfsmittel = new ArrayList<>();
+
+
 
     public List<Pruefungstag> getPruefungstage() {
         return Collections.unmodifiableList(pruefungstage);
@@ -322,7 +325,7 @@ public class Abitur {
                 alsSchriftfuehrer);
     }
 
-    public void setzeAnzahlAbiturientenProKurs(){
+    public void setzeAnzahlAbiturientenProKurs() {
         for (Kurs kurs : kurse) {
             kurs.setAnzahlKlausurschreiber(ermittelechriftlichePruefungenEinesKurses(kurs).size());
         }
@@ -340,7 +343,7 @@ public class Abitur {
 
     public List<Pruefung> gibSchriftlichePruefungenEinerRaumbelegung(RaumbelegungAbiturklausuren belegung) {
         List<Pruefung> result = new ArrayList<>();
-        for (Kurs kurs : belegung.getKurse()){
+        for (Kurs kurs : belegung.getKurse()) {
             result.addAll(ermittelechriftlichePruefungenEinesKurses(kurs));
         }
         result.sort(Comparator.comparing((Pruefung p) -> p.getSchueler().getNachname()).thenComparing(p -> p.getSchueler().getVorname()));
@@ -357,7 +360,23 @@ public class Abitur {
         return result;
     }
 
+    public void aktualisiereKursAbiturklausurZuordnung() {
+        for (SchriftlicherPruefungstag pt : schriftlichePruefungstage) {
+            List<Abiturklausur> klausuren = pt.getAbiturklausuren();
+            for (Abiturklausur klausur : klausuren) {
+                List<Kurs> result = new ArrayList<>();
+                for (Kurs kurs : kurse) {
+                    if (klausur.getFach().equals(kurs.getFach()) && klausur.getKursart().equals(kurs.getKursart()) && kurs.getAnzahlKlausurschreiber() > 0) {
+                        result.add(kurs);
+                    }
+                }
+                klausur.setAbikurse(result);
+            }
+        }
+    }
+
     public de.config.Schuldaten getSchuldaten() {
         return schuldaten;
     }
+
 }

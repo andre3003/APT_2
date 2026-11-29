@@ -253,9 +253,11 @@ public class StammdatenPanel extends JPanel {
                 pruefung.setVorsitz(null);
                 pruefung.setSchriftfuehrer(null);
             }
+            //Abgeleitete Domänendaten aktualisieren:
+            abitur.setzeAnzahlAbiturientenProKurs();
+            abitur.aktualisiereKursAbiturklausurZuordnung();
             //GUI aktualisieren:
             nachStammdatenAenderung.run();
-
             JOptionPane.showMessageDialog(this, "Es wurden " + aenderungen.size() + " Prüfungskurse geändert.");
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Änderungen konnten nicht gespeichert übernommen.", "Änderungen der Prüfungskurse gescheitert.", JOptionPane.WARNING_MESSAGE);

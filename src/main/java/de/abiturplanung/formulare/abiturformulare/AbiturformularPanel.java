@@ -1,9 +1,12 @@
 package de.abiturplanung.formulare.abiturformulare;
 
+import de.abiturplanung.Utilities;
 import de.abiturplanung.formulare.FormularTyp;
 import de.abiturplanung.formulare.pdf.PdfErsteller;
 import de.abiturplanung.formulare.pruefungsplan.KommissionsGruppe;
 import de.abiturplanung.formulare.pruefungsplan.PruefungsplanDatenService;
+import de.abiturplanung.gui.planung.Abiturklausur;
+import de.abiturplanung.gui.planung.SchriftlicherPruefungstag;
 import de.abiturplanung.model.*;
 import de.config.AppPfade;
 
@@ -11,6 +14,7 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -18,12 +22,18 @@ public class AbiturformularPanel extends JPanel {
     private Abitur abitur;
     private FormularTyp formularTyp;
     private JCheckBox cbPdfOeffnen;
+    private JComboBox cbAuswahlPruefungstag;
 
     public AbiturformularPanel(FormularTyp formularTyp, Abitur abitur) {
         this.abitur = abitur;
         this.formularTyp = formularTyp;
         this.setLayout(new BorderLayout());
         JPanel steuerung = new JPanel(new FlowLayout(FlowLayout.CENTER));
+        if (formularTyp == FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG) {
+            cbAuswahlPruefungstag = erstellePruefungstagsauswahl();
+            steuerung.add(new JLabel("Welcher Prüfungstag soll gedruckt werden:"));
+            steuerung.add(cbAuswahlPruefungstag);
+        }
         JButton btDruck = new JButton("PDF erstellen");
         btDruck.addActionListener(this::btDruckAction);
         cbPdfOeffnen = new JCheckBox("PDF nach Erstellung anzeigen");
@@ -71,6 +81,57 @@ public class AbiturformularPanel extends JPanel {
             PdfErsteller.erstelle(this, "Aktendeckel Abiturklausur", cbPdfOeffnen.isSelected(),
                     datei -> PdfErsteller.erstelleMehrseitigesFormularDokument(datei, klausurkurse, (dokument, kurs) -> PdfAkteSchriftlichePruefungen.erstelle(dokument, abitur, kurs)));
         }
+        if (formularTyp == FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG) {
+            List<PdfNiederschriftSchriftlichePruefung.NiederschriftDaten> daten = new ArrayList<>();
+
+            PruefungstagsEintrag ptEintrag = (PruefungstagsEintrag) cbAuswahlPruefungstag.getSelectedItem();
+            LocalDate datum = ptEintrag == null ? null : ptEintrag.datum();
+
+            for (SchriftlicherPruefungstag pt : abitur.getSchriftlichePruefungstage()) {
+                if (datum == null || datum.equals(pt.getDatum())) {
+                    for (Abiturklausur klausur : pt.getAbiturklausuren()) {
+                        for (Kurs kurs : klausur.getAbikurse()) {
+                            if (kurs.getAnzahlKlausurschreiber() > 0) {
+                                daten.add(new PdfNiederschriftSchriftlichePruefung.NiederschriftDaten(klausur, kurs));
+                            }
+                        }
+                    }
+                }
+            }
+            if (daten.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Für die aktuelle Auswahl liegen keine Formulardaten vor.");
+                return;
+            }
+            PdfErsteller.erstelle(this, "Niederschrift schriftliche Prüfungen " + (datum == null ? " - Alle" : " - " + Utilities.formatiereDatum(datum)), cbPdfOeffnen.isSelected(),
+                    datei -> PdfErsteller.erstelleMehrseitigesFormularDokument(datei, daten, (dokument, eintrag) -> PdfNiederschriftSchriftlichePruefung.erstelle(dokument, abitur, eintrag)));
+        }
+
     }
+
+    private JComboBox<PruefungstagsEintrag> erstellePruefungstagsauswahl() {
+        JComboBox<PruefungstagsEintrag> comboBox = new JComboBox<>();
+        comboBox.addItem(new PruefungstagsEintrag(null));
+
+        List<LocalDate> termine = new ArrayList<>();
+        for (SchriftlicherPruefungstag pt : abitur.getSchriftlichePruefungstage()) {
+            termine.add(pt.getDatum());
+        }
+        termine.sort(LocalDate::compareTo);
+
+        for (LocalDate datum : termine) {
+            comboBox.addItem(new PruefungstagsEintrag(datum));
+        }
+        return comboBox;
+    }
+
+    private record PruefungstagsEintrag(LocalDate datum) {
+        @Override
+        public String toString() {
+            return datum == null ? "Alle Prüfungstage" : Utilities.formatiereDatum(datum);
+        }
+    }
+
+
+
 }
 

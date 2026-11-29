@@ -14,7 +14,6 @@ import de.abiturplanung.model.*;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.StringJoiner;
 
 public class PdfAkteSchriftlichePruefungen {
 
@@ -48,14 +47,6 @@ public class PdfAkteSchriftlichePruefungen {
 
         dokument.add(new Paragraph("\n").setHeight(80));
 
-        // Namen der Korrektoren
-
-
-//        StringJoiner kokorrektoren = new StringJoiner(" / ");
-//        if (kurs.getZweitkorrektor1() != null)
-//            kokorrektoren.add(formatiereLehrer(kurs.getZweitkorrektor1()));
-
-
         // Unterschriften der Korrektoren
         Table unterschriften = new Table(UnitValue.createPercentArray(new float[]{250, 50, 250}));
         unterschriften.setWidth(UnitValue.createPercentValue(80));
@@ -66,7 +57,6 @@ public class PdfAkteSchriftlichePruefungen {
         unterschriften.addCell(erzeugeUnterschriftszelle(fachlehrer, "Fachlehrer/in¹"));
         unterschriften.addCell(new Cell().setBorder(Border.NO_BORDER));
         String kokorrektor = formatiereLehrer(kurs.getZweitkorrektor1());
-//        System.out.println(kokorrektor);
         unterschriften.addCell(erzeugeUnterschriftszelle(kokorrektor, "Kokorrektor/in¹"));
 
         dokument.add(unterschriften);
@@ -119,18 +109,18 @@ public class PdfAkteSchriftlichePruefungen {
         float[] columnWidths2 = {30, 180, 70, 80, 3, 30, 180, 70, 80};
         Table notentabelle = new Table(columnWidths2);
         notentabelle.setWidth(UnitValue.createPercentValue(100));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Nr."));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Name (alphabetisch)"));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Note (mit Tendenz)"));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Seite"));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Nr."));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Name (alphabetisch)"));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Note (mit Tendenz)"));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Seite"));
         Cell separator = new Cell(0, 1).setBorder(new SolidBorder(0.5f));
         separator.setBackgroundColor(ColorConstants.BLACK);
         notentabelle.addHeaderCell(separator);
 
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Nr."));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Name (alphabetisch)"));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Note (mit Tendenz)"));
-        notentabelle.addHeaderCell(erzeugeSpaltekhopf("Seite"));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Nr."));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Name (alphabetisch)"));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Note (mit Tendenz)"));
+        notentabelle.addHeaderCell(erzeugeSpaltenkopf("Seite"));
 
         List<Pruefung> pruefungen = new ArrayList<>(abitur.ermittelechriftlichePruefungenEinesKurses(kurs));
         pruefungen.sort(Comparator.comparing((Pruefung p) -> p.getSchueler().getNachname()).thenComparing(p -> p.getSchueler().getVorname()));
@@ -163,7 +153,7 @@ public class PdfAkteSchriftlichePruefungen {
 
         String[] spaltenBezeichner = {"+", "1", "-", "+", "2", "-", "+", "3", "-", "+", "4", "-", "+", "5", "-", "6"};
         for (String header : spaltenBezeichner) {
-            notenSpiegel.addCell(erzeugeSpaltekhopf(header));
+            notenSpiegel.addCell(erzeugeSpaltenkopf(header));
         }
         for (int i = 0; i < 2 * spaltenBezeichner.length; i++) {
             notenSpiegel.addCell(erzeugeDatenZelle("").setHeight(15f));
@@ -171,7 +161,7 @@ public class PdfAkteSchriftlichePruefungen {
         dokument.add(notenSpiegel);
     }
 
-    private static Cell erzeugeSpaltekhopf(String text) {
+    private static Cell erzeugeSpaltenkopf(String text) {
         return new Cell().add(new Paragraph(text).setBold())
                 .setBackgroundColor(ColorConstants.LIGHT_GRAY)
                 .setTextAlignment(TextAlignment.CENTER)
