@@ -461,7 +461,7 @@ public class Datenbank {
     public void loescheRaumbelgungAbiturklausuen(RaumbelegungAbiturklausuren belegung) throws SQLException {
         String sql = "DELETE FROM raumbelegung_abiturklausuren WHERE id = ?";
         try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setLong(1, belegung.getPruefungstag().getId());
+            statement.setLong(1, belegung.getId());
             if (statement.executeUpdate() == 0) {
                 throw new SQLException("Raumbelegung konnte nicht eindeutig gelöscht werden: " + belegung.getId());
             }

@@ -82,7 +82,7 @@ public class AbiturformularPanel extends JPanel {
                     datei -> PdfErsteller.erstelleMehrseitigesFormularDokument(datei, klausurkurse, (dokument, kurs) -> PdfAkteSchriftlichePruefungen.erstelle(dokument, abitur, kurs)));
         }
         if (formularTyp == FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG) {
-            List<PdfNiederschriftSchriftlichePruefung.NiederschriftDaten> daten = new ArrayList<>();
+            List<NiederschriftDaten> daten = new ArrayList<>();
 
             PruefungstagsEintrag ptEintrag = (PruefungstagsEintrag) cbAuswahlPruefungstag.getSelectedItem();
             LocalDate datum = ptEintrag == null ? null : ptEintrag.datum();
@@ -92,7 +92,7 @@ public class AbiturformularPanel extends JPanel {
                     for (Abiturklausur klausur : pt.getAbiturklausuren()) {
                         for (Kurs kurs : klausur.getAbikurse()) {
                             if (kurs.getAnzahlKlausurschreiber() > 0) {
-                                daten.add(new PdfNiederschriftSchriftlichePruefung.NiederschriftDaten(klausur, kurs));
+                                daten.add(new NiederschriftDaten(klausur, kurs));
                             }
                         }
                     }
