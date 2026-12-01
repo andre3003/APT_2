@@ -33,7 +33,7 @@ public class Abitur {
 
     private List<Hilfsmittel> hilfsmittel = new ArrayList<>();
 
-
+    private List<Fach> moderneFremdsprachen = new ArrayList<>();
 
     public List<Pruefungstag> getPruefungstage() {
         return Collections.unmodifiableList(pruefungstage);
@@ -378,5 +378,4 @@ public class Abitur {
     public de.config.Schuldaten getSchuldaten() {
         return schuldaten;
     }
-
 }

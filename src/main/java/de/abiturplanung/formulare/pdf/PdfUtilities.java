@@ -8,11 +8,13 @@ import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Image;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.hyphenation.HyphenationConfig;
 import com.itextpdf.layout.properties.HorizontalAlignment;
 import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
 import com.itextpdf.layout.properties.VerticalAlignment;
 import com.itextpdf.layout.borders.Border;
+import de.abiturplanung.gui.planung.Abiturklausur;
 import de.config.AppPfade;
 
 public class PdfUtilities {
@@ -156,7 +158,7 @@ public class PdfUtilities {
     }
 
     public static Paragraph erklaerungAndereHilfsmittel() {
-        return new Paragraph("Andere als die genehmigten Hilfsmittel (z.B. Wörterbücher, Taschenrechner, Formelsammlungen) sind nicht verwendet worden.")
+        return erzeugeBlocksatz("Andere als die genehmigten Hilfsmittel (z.B. Wörterbücher, Taschenrechner, Formelsammlungen) sind nicht verwendet worden.", 9f)
                 .setFontSize(10)
                 .setMarginBottom(5)
                 .setMarginTop(5);
@@ -202,5 +204,16 @@ public class PdfUtilities {
                 .setBackgroundColor(new DeviceRgb(240, 240, 255))
                 .setMinHeight(12)
                 .setPadding(2);
+    }
+
+    public static String berechneArbeitszeit(Abiturklausur klausur) {
+        if (klausur.getBearbeitungszeit() == null) return "";
+        int auswahlzeit = klausur.getAuswahlzeit() == null ? 0 : klausur.getAuswahlzeit();
+        return Integer.toString(klausur.getBearbeitungszeit() + auswahlzeit);
+    }
+
+    public static Paragraph erzeugeBlocksatz(String text, float schriftgroesse) {
+        return new Paragraph(text).setFontSize(schriftgroesse).setTextAlignment(TextAlignment.JUSTIFIED)
+                .setHyphenation(new HyphenationConfig("de", "DE", 2, 2));
     }
 }

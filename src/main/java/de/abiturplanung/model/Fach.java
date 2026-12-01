@@ -1,8 +1,11 @@
 package de.abiturplanung.model;
 
 import java.util.Objects;
+import java.util.Set;
 
 public class Fach implements Comparable<Fach> {
+
+    private static final Set<String> MODERNE_FREMDSPRACHEN = Set.of("E", "E5", "S0", "S7", "S9", "F0", "F7", "F9");
 
     private final String kuerzel;
     private String bezeichnung;
@@ -66,5 +69,9 @@ public class Fach implements Comparable<Fach> {
     @Override
     public int hashCode() {
         return Objects.hash(kuerzel);
+    }
+
+    public boolean istModerneFremdsprache() {
+        return MODERNE_FREMDSPRACHEN.contains(kuerzel);
     }
 }

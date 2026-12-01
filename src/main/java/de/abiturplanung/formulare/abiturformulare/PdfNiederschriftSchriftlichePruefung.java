@@ -14,6 +14,7 @@ import de.abiturplanung.formulare.pdf.PdfUtilities;
 import de.abiturplanung.gui.planung.Abiturklausur;
 import de.abiturplanung.gui.planung.RaumbelegungAbiturklausuren;
 import de.abiturplanung.model.Abitur;
+import de.abiturplanung.model.Fach;
 import de.abiturplanung.model.Pruefung;
 
 import java.util.List;
@@ -21,10 +22,13 @@ import java.util.List;
 public class PdfNiederschriftSchriftlichePruefung {
 
     public static void erstelle(Document dokument, Abitur abitur, NiederschriftDaten daten) {
-        String fachKuerzel = daten.abiturklausur().getFach().getKuerzel();
-
-        if (fachKuerzel.equals("M")) {
+        Fach fach = daten.abiturklausur().getFach();
+        if (fach.getKuerzel().equals("M")) {
             PdfNiederschriftSchriftlichePruefungMathe.erstelle(dokument, abitur, daten);
+            return;
+        }
+        if (fach.istModerneFremdsprache()){
+            PdfNiederschriftSchriftlichePruefungenModFS.erstelle(dokument, abitur, daten);
             return;
         }
         erstelleStandardformular(dokument, abitur, daten);
@@ -74,16 +78,16 @@ public class PdfNiederschriftSchriftlichePruefung {
         dokument.add(line);
 
         // Fußnotenabschnitt
-        Paragraph footnote1 = new Paragraph("¹ Für die Fächer Mathematik und die modernen Fremdsprachen (LK/GK) bitte die entsprechenden Formulare nutzen.").setFontSize(7).setMultipliedLeading(0.5f);
-        Paragraph footnote2 = new Paragraph("² ggf. verlängerte Arbeitszeit gemäß § 32 Absatz 2 APO-GOSt eintragen").setFontSize(7).setMultipliedLeading(0.5f);
-        Paragraph footnote3 = new Paragraph("³ In den Fächern Biologie, Chemie und Physik weist die Fachlehrkraft die Prüflinge darauf hin, dass das Vorblatt zu den Prüfungsaufgaben ausgefüllt werden muss.")
+        Paragraph fussnote1 = new Paragraph("¹ Für die Fächer Mathematik und die modernen Fremdsprachen (LK/GK) bitte die entsprechenden Formulare nutzen.").setFontSize(7).setMultipliedLeading(0.5f);
+        Paragraph fussnote2 = new Paragraph("² ggf. verlängerte Arbeitszeit gemäß § 32 Absatz 2 APO-GOSt eintragen").setFontSize(7).setMultipliedLeading(0.5f);
+        Paragraph fussnote3 = new Paragraph("³ In den Fächern Biologie, Chemie und Physik weist die Fachlehrkraft die Prüflinge darauf hin, dass das Vorblatt zu den Prüfungsaufgaben ausgefüllt werden muss.")
                 .setFontSize(7).setMultipliedLeading(0.5f);
 
         Paragraph pageInfo = new Paragraph("S. 1/2").setFontSize(7).setTextAlignment(TextAlignment.RIGHT);
 
-        dokument.add(footnote1);
-        dokument.add(footnote2);
-        dokument.add(footnote3);
+        dokument.add(fussnote1);
+        dokument.add(fussnote2);
+        dokument.add(fussnote3);
         dokument.add(pageInfo);
 
         dokument.add(new AreaBreak(AreaBreakType.NEXT_PAGE));

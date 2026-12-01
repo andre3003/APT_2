@@ -64,7 +64,7 @@ public class PdfNiederschriftSchriftlichePruefungMathe {
 
         dokument.add(new Paragraph("Die Arbeit inklusive aller drei Prüfungsteile liegen vor:").setFontSize(9).setMultipliedLeading(0.5f).setMarginBottom(0));
 
-        int anzahlZeilen = 11;
+        int anzahlZeilen = 13;
         Table abgabe = erzeugeAbgabeTabelle(anzahlZeilen);
         List<Pruefung> pruefungen = abitur.ermittelechriftlichePruefungenEinesKurses(daten.kurs());
         int datensaetze = 0;
@@ -87,7 +87,7 @@ public class PdfNiederschriftSchriftlichePruefungMathe {
 
         // Abschnitt: Zusätzliche Hinweise der Fachlehrkraft
         dokument.add(new Paragraph("Die Fachlehrkraft gibt folgende zusätzliche Hinweise⁴:").setFontSize(10).setMarginBottom(5));
-        dokument.add(PdfUtilities.erzeugeLeerzeilenTabelle(4));
+        dokument.add(PdfUtilities.erzeugeLeerzeilenTabelle(3));
 
         // Abschnitt: keine Hilfsmittel
         dokument.add(PdfUtilities.erklaerungAndereHilfsmittel());
@@ -95,16 +95,15 @@ public class PdfNiederschriftSchriftlichePruefungMathe {
 
         // Abschnitt: Unregelmäßigkeiten
         // Abschnitt: Unregelmäßigkeiten
-        dokument.add(new Paragraph("Für folgende Prüflinge wurde infolge von Unregelmäßigkeiten (§ 24 APO-GOSt), z.B. durch Nutzung unerlaubter Hilfsmittel, die nachfolgend genannte Maßnahme getroffen⁴:")
+        dokument.add(new Paragraph("Für folgende Prüflinge wurde infolge von Unregelmäßigkeiten (§ 24 APO-GOSt), z.B. durch Nutzung unerlaubter Hilfsmittel, die nachfolgend genannte Maßnahme getroffen²:")
                 .setFontSize(10)
                 .setMarginBottom(5)
                 .setMarginTop(5));
         dokument.add(PdfUtilities.erzeugeLeerzeilenTabelle(3));
 
-
         // Abschnitt: Bemerkungen
         dokument.add(new Paragraph("Besondere Vorkommnisse/Bemerkungen⁴:").setFontSize(10).setMarginBottom(5).setMarginTop(5));
-        dokument.add(PdfUtilities.erzeugeLeerzeilenTabelle(4));
+        dokument.add(PdfUtilities.erzeugeLeerzeilenTabelle(3));
 
         //Unterschrift:
         dokument.add(PdfUtilities.erzeugeTabelleUnterschrift());
