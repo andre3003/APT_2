@@ -79,6 +79,10 @@ public class Lehrer {
                 + (amtsbezeichnung == null ? "" : ", " + amtsbezeichnung);
     }
 
+    public String gibKurnamen() {
+        return nachname + ", " + vorname.charAt(0)+ ".";
+    }
+
     @Override
     public boolean equals(Object o) {
         if (!(o instanceof Lehrer lehrer)) return false;

@@ -15,7 +15,10 @@ import com.itextpdf.layout.properties.UnitValue;
 import com.itextpdf.layout.properties.VerticalAlignment;
 import com.itextpdf.layout.borders.Border;
 import de.abiturplanung.gui.planung.Abiturklausur;
+import de.abiturplanung.model.Pruefung;
 import de.config.AppPfade;
+
+import java.util.List;
 
 public class PdfUtilities {
 
@@ -184,12 +187,12 @@ public class PdfUtilities {
         return block;
     }
 
-    private static Cell erzeugePlatzhalterZelle(int breite) {
+    public static Cell erzeugePlatzhalterZelle(int strichstaerke) {
         return new Cell()
                 .setBorderTop(Border.NO_BORDER)
                 .setBorderLeft(Border.NO_BORDER)
                 .setBorderRight(Border.NO_BORDER)
-                .setBorderBottom(new SolidBorder(breite));
+                .setBorderBottom(new SolidBorder(strichstaerke));
     }
 
     private static Cell erzeugeSpaltenkopf(String text) {
@@ -216,4 +219,61 @@ public class PdfUtilities {
         return new Paragraph(text).setFontSize(schriftgroesse).setTextAlignment(TextAlignment.JUSTIFIED)
                 .setHyphenation(new HyphenationConfig("de", "DE", 2, 2));
     }
+
+    public static Paragraph erzeugeFussnote(String text, float schriftgroesse, float abstand, int laengeTrennzeiele ) {
+        Paragraph fussnote = new Paragraph(text).setFontSize(schriftgroesse)
+                .setMultipliedLeading(0.5f)
+                .setMarginTop(abstand);
+        if (laengeTrennzeiele > 0) {
+            fussnote.setBorderTop(new SolidBorder(0.5f)).setPaddingTop(5).setWidth(laengeTrennzeiele);
+        }
+        return fussnote;
+    }
+
+    public static Paragraph erzeugeSeitenzahl(String text, float schriftgroesse) {
+        return new Paragraph(text).setFontSize(schriftgroesse).setTextAlignment(TextAlignment.RIGHT);
+    }
+
+    public static Paragraph erzeugeUeberschrift(String text, float schriftgroesse, boolean fett) {
+        Paragraph ueberschrift = new Paragraph(text).setFontSize(schriftgroesse).setTextAlignment(TextAlignment.LEFT);
+        if (fett) {
+            ueberschrift.setBold();
+        }
+        return ueberschrift;
+    }
+
+    public static void befuelleAbgabetabelle(Table tabelle, List<Pruefung> pruefungen, int anzahlZeilen, int spaltenProGruppe) {
+        int anzahlGruppen = tabelle.getNumberOfColumns() / spaltenProGruppe;
+
+        if (pruefungen.size() > anzahlZeilen * anzahlGruppen) {
+            throw new IllegalStateException("Zu viele Klausurschreiber für die Abgabetabelle.");
+        }
+
+        for (int i = 0; i < pruefungen.size(); i++) {
+            int zeile = i % anzahlZeilen + 1;
+            int spalte = (i / anzahlZeilen) * spaltenProGruppe;
+            tabelle.getCell(zeile, spalte).add(new Paragraph(pruefungen.get(i).getSchueler().getKurzname(20)).setFontSize(9));
+        }
+    }
+
+    public static Table erzeugeAbgabeTabelle(int anzahlZeilen) {
+        Table abgabe = new Table(UnitValue.createPercentArray(new float[]{100, 50, 100, 50, 100, 50}))
+                .useAllAvailableWidth()
+                .setMarginTop(5)
+                .setMarginBottom(10);
+        for (int i = 0; i < 6; i++) {
+            abgabe.addCell(new Cell().setBackgroundColor(new DeviceRgb(220, 220, 220)).setTextAlignment(TextAlignment.CENTER));
+        }
+        abgabe.getCell(0, 0).add(new Paragraph("Name").setFontSize(10).setBold());
+        abgabe.getCell(0, 1).add(new Paragraph("Uhrzeit").setFontSize(10).setBold());
+        abgabe.getCell(0, 2).add(new Paragraph("Name").setFontSize(10).setBold());
+        abgabe.getCell(0, 3).add(new Paragraph("Uhrzeit").setFontSize(10).setBold());
+        abgabe.getCell(0, 4).add(new Paragraph("Name").setFontSize(10).setBold());
+        abgabe.getCell(0, 5).add(new Paragraph("Uhrzeit").setFontSize(10).setBold());
+        for (int i = 0; i < (anzahlZeilen * 6); i++) {
+            abgabe.addCell(new Cell().setMinHeight(14).setBackgroundColor(new DeviceRgb(240, 240, 255)));
+        }
+        return abgabe;
+    }
+
 }

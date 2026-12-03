@@ -16,6 +16,7 @@ import java.awt.event.ActionEvent;
 import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 public class AbiturformularPanel extends JPanel {
@@ -106,6 +107,12 @@ public class AbiturformularPanel extends JPanel {
                     datei -> PdfErsteller.erstelleMehrseitigesFormularDokument(datei, daten, (dokument, eintrag) -> PdfNiederschriftSchriftlichePruefung.erstelle(dokument, abitur, eintrag)));
         }
 
+        if (formularTyp == FormularTyp.VERZEICHNISKORREKTOREN) {
+            List<Kurs> abikurse = abitur.gibSchriftlicheAbiturkurse();
+            abikurse.sort(Comparator.comparing((Kurs kurs) -> kurs.getFach().getKuerzel()).thenComparing(Kurs::getBezeichnung));
+            PdfErsteller.erstelle(this, "Verzeichnis der Korrektoren", cbPdfOeffnen.isSelected(),
+                    datei -> PdfErsteller.erstelleFormularDokument(datei, dokument -> PdfVerzeichnisKorrektoren.erstelle(dokument, abitur, abikurse)));
+        }
     }
 
     private JComboBox<PruefungstagsEintrag> erstellePruefungstagsauswahl() {
@@ -130,7 +137,6 @@ public class AbiturformularPanel extends JPanel {
             return datum == null ? "Alle Prüfungstage" : Utilities.formatiereDatum(datum);
         }
     }
-
 
 
 }

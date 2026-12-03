@@ -55,6 +55,7 @@ public class FormularModulPanel extends JPanel {
 
         schriftlich.add(new DefaultMutableTreeNode(new FormularTreeEintrag(FormularTyp.AKTENDECKELABITURKLAUSUR, "Aktendeckel Abiturklausur")));
         schriftlich.add(new DefaultMutableTreeNode(new FormularTreeEintrag(FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG, "Niederschrift schriftliche Prüfung")));
+        schriftlich.add(new DefaultMutableTreeNode(new FormularTreeEintrag(FormularTyp.VERZEICHNISKORREKTOREN, "Verzeichnis der Korrektoren für die schriftlichen Prüfungen")));
         abiturFormulare.add(schriftlich);
         abiturFormulare.add(zaa);
 
@@ -106,6 +107,9 @@ public class FormularModulPanel extends JPanel {
 
             if (formular.getTyp() == FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG){
                 zeigeFormularVorschau(FormularTyp.NIEDERSCHRIFTSCHRIFTLICHEPRUEFUNG);
+            }
+            if (formular.getTyp() == FormularTyp.VERZEICHNISKORREKTOREN) {
+                zeigeFormularVorschau(FormularTyp.VERZEICHNISKORREKTOREN);
             }
         }
     }
