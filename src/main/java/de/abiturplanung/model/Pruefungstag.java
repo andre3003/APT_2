@@ -1,17 +1,24 @@
 package de.abiturplanung.model;
+import de.abiturplanung.Utilities;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 
 public class Pruefungstag {
-
+    private Long iD;
     private LocalDate datum;
     private int anzahlPlanungsspalten;
     private LocalTime startzeit;
     private LocalTime endzeit; //Ist der Beginn(!) des letzten Prüfungsblocks
+    private final List<Vorbereitungsraum> vorbereitungsraeume = new ArrayList<>();
 
-    public Pruefungstag(LocalDate datum, LocalTime starrzeit, LocalTime endzeit, int planungsspalten) {
+    public Pruefungstag(LocalDate datum, LocalTime startzeit, LocalTime endzeit, int planungsspalten) {
         this.datum = datum;
-        this.startzeit = starrzeit;
+        this.startzeit = startzeit;
         this.endzeit = endzeit;
         this.anzahlPlanungsspalten = planungsspalten;
     }
@@ -46,5 +53,55 @@ public class Pruefungstag {
 
     public void setDatum(LocalDate datum) {
         this.datum = datum;
+    }
+
+    public void vorbereitungsraumHinzufuegen(Vorbereitungsraum vorbereitungsraum) {
+        if (vorbereitungsraum.getPruefungstag() != this) {
+            throw new IllegalArgumentException("Der Vorbereitungsraum gehört zu einem anderen Prüfungstag.");
+        }
+        if (hatVorbereitungsraum(vorbereitungsraum.getRaum())) {
+            throw new IllegalArgumentException("Der Raum ist an diesem Prüfungstag bereits als Vorbereitungsraum eingerichtet.");
+        }
+        vorbereitungsraeume.add(vorbereitungsraum);
+    }
+
+    public List<Vorbereitungsraum> gibVorbereitungsraeume() {
+        return Collections.unmodifiableList(vorbereitungsraeume);
+    }
+
+    public Vorbereitungsraum gibVorbereitungsraumMitId(Long iD) {
+        if (iD == null) return null;
+        for (Vorbereitungsraum raum : vorbereitungsraeume) {
+            if (Objects.equals(raum.getiD(), iD)) {
+                return raum;
+            }
+        }
+        return null;
+    }
+
+    public boolean hatVorbereitungsraum(Raum raum) {
+        for (Vorbereitungsraum vorbereitungsraum : vorbereitungsraeume) {
+            if (vorbereitungsraum.getRaum().equals(raum)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void vorbereitungsraumEntfernen(Vorbereitungsraum vorbereitungsraum) {
+        vorbereitungsraeume.remove(vorbereitungsraum);
+    }
+
+    public Long getiD() {
+        return iD;
+    }
+
+    public void setiD(Long iD) {
+        this.iD = iD;
+    }
+
+    @Override
+    public String toString() {
+        return Utilities.formatiereDatum(datum);
     }
 }

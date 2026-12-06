@@ -228,6 +228,28 @@ public class Datenbank {
                         FOREIGN KEY (kurs_bezeichnung) REFERENCES kurs(bezeichnung)
                     );
                     """);
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS vorbereitungsraum (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT,
+                        raum TEXT NOT NULL,
+                        pruefungstag_id INTEGER NOT NULL,
+                        beginn TEXT NOT NULL,
+                        anzahl_zeitslots INTEGER NOT NULL CHECK (anzahl_zeitslots > 0),
+                        FOREIGN KEY (raum) REFERENCES raum(bezeichnung),
+                        FOREIGN KEY (pruefungstag_id) REFERENCES pruefungstag(pruefungstag_id) ON DELETE CASCADE,
+                        UNIQUE (raum, pruefungstag_id)
+                    );
+                    """);
+            statement.execute("""
+                    CREATE TABLE IF NOT EXISTS aufsicht (
+                        raum_id INTEGER NOT NULL,
+                        slot INTEGER NOT NULL CHECK (slot >= 0),
+                        lehrer TEXT NOT NULL,
+                        PRIMARY KEY (raum_id, slot),
+                        FOREIGN KEY (raum_id) REFERENCES vorbereitungsraum(id) ON DELETE CASCADE,
+                        FOREIGN KEY (lehrer) REFERENCES lehrer(kuerzel)
+                    );
+                    """);
         }
     }
 
@@ -315,6 +337,8 @@ public class Datenbank {
             ladeRaumbelegungen(connection, abitur, schriftlicherTagMap);
             ladeKursRaumZuordnung(connection, abitur);
             ladeSchuldaten(connection, abitur);
+            ladeVorbereitungsraeume(connection, abitur);
+            ladeAufsichtenVorbereitungsraum(connection, abitur);
         }
         abitur.setzeAnzahlAbiturientenProKurs();
         abitur.aktualisiereKursAbiturklausurZuordnung();
@@ -682,8 +706,7 @@ public class Datenbank {
         }
     }
 
-    private void ladePruefungstage(Connection connection, Abitur
-            abitur, Map<Long, Pruefungstag> pruefungstagMap) throws SQLException {
+    private void ladePruefungstage(Connection connection, Abitur abitur, Map<Long, Pruefungstag> pruefungstagMap) throws SQLException {
         String sql = "SELECT pruefungstag_id, datum, startzeit, endzeit, anzahl_planungsspalten FROM pruefungstag ORDER BY datum";
 
         try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
@@ -694,6 +717,7 @@ public class Datenbank {
                 String endzeit = resultSet.getString("endzeit");
                 int spalten = resultSet.getInt("anzahl_planungsspalten");
                 Pruefungstag pruefungstag = new Pruefungstag(datum, LocalTime.parse(startzeit), LocalTime.parse(endzeit), spalten);
+                pruefungstag.setiD(id);
                 abitur.addPruefungstag(pruefungstag);
                 pruefungstagMap.put(id, pruefungstag);
             }
@@ -842,9 +866,7 @@ public class Datenbank {
         }
     }
 
-    private void ladeAbiturklausuren(Connection connection, Abitur
-            abitur, Map<Long, SchriftlicherPruefungstag> tagMap, Map<Long, Hilfsmittel> hilfsmittelMap) throws
-            SQLException {
+    private void ladeAbiturklausuren(Connection connection, Abitur abitur, Map<Long, SchriftlicherPruefungstag> tagMap, Map<Long, Hilfsmittel> hilfsmittelMap) throws SQLException {
         String sql = """
                 SELECT k.id, k.pruefungstag_id, k.fach, k.kursart,
                 k.bearbeitungszeit, k.auswahlzeit, kh.hilfsmittel_id
@@ -888,6 +910,77 @@ public class Datenbank {
                     klausur.addHilfsmittel(hilfsmittel);
                 }
             }
+        }
+    }
+
+    private void ladeVorbereitungsraeume(Connection connection, Abitur abitur) throws SQLException {
+        String sql = "SELECT id, raum, pruefungstag_id, beginn, anzahl_zeitslots FROM vorbereitungsraum";
+        try (Statement statement = connection.createStatement()) {
+            ResultSet resultSet = statement.executeQuery(sql);
+            while (resultSet.next()) {
+                Long iD = resultSet.getLong("id");
+                Raum raum = abitur.findeRaum(resultSet.getString("raum"));
+                Pruefungstag pruefungstag = abitur.findePruefungstagMitId(resultSet.getLong("pruefungstag_id"));
+                if (pruefungstag == null || raum == null) {
+                    throw new SQLException("Vorbereitungsraum " + iD + ": Prüfungstag oder Raum nicht gefunden.");
+                }
+                LocalTime beginn = LocalTime.parse(resultSet.getString("beginn"));
+                int anzahl_zeitslots = resultSet.getInt("anzahl_zeitslots");
+                Vorbereitungsraum vorbereitungsraum = new Vorbereitungsraum(pruefungstag, raum, beginn, anzahl_zeitslots);
+                vorbereitungsraum.setiD(iD);
+                pruefungstag.vorbereitungsraumHinzufuegen(vorbereitungsraum);
+            }
+        }
+    }
+
+    private void ladeAufsichtenVorbereitungsraum(Connection connection, Abitur abitur) throws SQLException {
+        String sql = "SELECT raum_id,slot, lehrer, pruefungstag_id FROM aufsicht INNER JOIN vorbereitungsraum ON aufsicht.raum_id = vorbereitungsraum.id";
+
+        try (Statement statement = connection.createStatement()) {
+            ResultSet rs = statement.executeQuery(sql);
+            while (rs.next()) {
+                Pruefungstag pt = abitur.findePruefungstagMitId(rs.getLong("pruefungstag_id"));
+                if (pt == null) throw new SQLException("Prüfungstag für Aufsicht nicht gefunden.");
+
+                Vorbereitungsraum raum = pt.gibVorbereitungsraumMitId(rs.getLong("raum_id"));
+                if (raum == null) throw new SQLException("Vorbereitungsraum für Aufsicht nicht gefunden.");
+
+                int slot = rs.getInt("slot");
+                Lehrer lehrer = abitur.findeLehrer(rs.getString("lehrer"));
+                if (lehrer == null) throw new SQLException("Lehrer für Aufsicht nicht gefunden.");
+
+                if (slot < 0 || slot >= raum.getAnzahlZeitslots()) {
+                    throw new SQLException("Ungültiger Zeitslot für Vorbereitungsraum: " + raum.getiD());
+                }
+
+                raum.setAufsicht(slot, lehrer);
+            }
+        }
+    }
+
+    public void aendereAufsichtVorbereitungsraum(Vorbereitungsraum raum, int slot, Lehrer lehrer) throws SQLException {
+        String sql;
+        if (lehrer == null) {
+            sql = "DELETE FROM aufsicht WHERE raum_id = ? AND slot =?";
+
+        } else {
+            sql = """
+                    INSERT INTO aufsicht (raum_id, slot, lehrer)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT (raum_id, slot)
+                    DO UPDATE SET lehrer = excluded.lehrer;
+                    """;
+        }
+        try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, raum.getiD());
+            statement.setInt(2, slot);
+            if (lehrer != null) {
+                statement.setString(3, lehrer.getKuerzel());
+            }
+            statement.executeUpdate();
+//            if (statement.executeUpdate() != 1) {
+//                throw new SQLException("Die Aufsicht konnte nicht gespeichert werden.");
+//            }
         }
     }
 
@@ -1419,6 +1512,7 @@ public class Datenbank {
 //        }
 //    }
 
+
     public void aktualisiereSchriftlichenPruefungstag(SchriftlicherPruefungstag tag, LocalDate neuesDatum) throws SQLException {
         if (tag.getId() == null) throw new SQLException("Der Prüfungstag wurde noch nicht gespeichert.");
 
@@ -1430,6 +1524,38 @@ public class Datenbank {
 
             if (statement.executeUpdate() != 1)
                 throw new SQLException("Schriftlicher Prüfungstag nicht gefunden.");
+        }
+    }
+
+    public void fuegeVorbereitungsraumHinzu(Vorbereitungsraum vorbereitungsraum) throws SQLException {
+        String sql = "INSERT INTO vorbereitungsraum (raum, pruefungstag_id, beginn, anzahl_zeitslots) VALUES (?,?,?,?)";
+
+        try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
+            statement.setString(1, vorbereitungsraum.getRaum().getBezeichnung());
+            statement.setLong(2, vorbereitungsraum.getPruefungstag().getiD());
+            statement.setString(3, vorbereitungsraum.getBeginn().toString());
+            statement.setInt(4, vorbereitungsraum.getAnzahlZeitslots());
+
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Der Vorbereitungsraum konnte nicht angelegt werden.");
+            }
+
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("Keine ID für den Vorbereitungsraum erzeugt.");
+                vorbereitungsraum.setiD(keys.getLong(1));
+            }
+        }
+    }
+
+    public void loescheVorbereitungsraum(Vorbereitungsraum raum) throws SQLException {
+        String sql = "DELETE FROM vorbereitungsraum WHERE id = ?";
+
+        try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setLong(1, raum.getiD());
+
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Der Vorbereitungsraum konnte nicht gelöscht werden.");
+            }
         }
     }
 
@@ -1683,16 +1809,27 @@ public class Datenbank {
 
     public void fuegePruefungstagHinzu(Pruefungstag pruefungstag) throws SQLException {
         String sql = """
-                INSERT INTO pruefungstag (datum, startzeit, endzeit, anzahl_planungsspalten) VALUES (?, ?, ?, ?) ON CONFLICT(datum) DO NOTHING
+                INSERT INTO pruefungstag (datum, startzeit, endzeit, anzahl_planungsspalten) VALUES (?, ?, ?, ?)
                 """;
 
         try (Connection connection = getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, pruefungstag.getDatum().toString());
             statement.setString(2, pruefungstag.getStartzeit().toString());
             statement.setString(3, pruefungstag.getEndzeit().toString());
             statement.setInt(4, pruefungstag.getAnzahlPlanungsspalten());
-            statement.executeUpdate();
+//            statement.executeUpdate();
+
+            if (statement.executeUpdate() != 1) {
+                throw new SQLException("Der Prüfungstag konnte nicht angelegt werden.");
+            }
+
+            Long tagId;
+            try (ResultSet keys = statement.getGeneratedKeys()) {
+                if (!keys.next()) throw new SQLException("Keine ID für den Prüfungstag erzeugt.");
+                tagId = keys.getLong(1);
+            }
+            pruefungstag.setiD(tagId);
         }
     }
 

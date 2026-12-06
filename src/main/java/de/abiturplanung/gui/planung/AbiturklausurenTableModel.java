@@ -32,8 +32,6 @@ public class AbiturklausurenTableModel extends AbstractTableModel {
         return SPALTENNAMEN.length;
     }
 
-
-
     @Override
     public String getColumnName(int column) {
         return SPALTENNAMEN[column];

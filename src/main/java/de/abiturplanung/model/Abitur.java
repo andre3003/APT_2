@@ -237,6 +237,15 @@ public class Abitur {
         return null;
     }
 
+    public Pruefungstag findePruefungstagMitId(Long id) {
+        for (Pruefungstag pt : pruefungstage) {
+            if (pt.getiD() == id) {
+                return pt;
+            }
+        }
+        return null;
+    }
+
     public Raum findeRaum(String bezeichnung) {
         for (Raum raum : raeume) {
             if (raum.getBezeichnung().equalsIgnoreCase(bezeichnung)) {

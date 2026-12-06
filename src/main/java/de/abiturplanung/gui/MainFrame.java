@@ -6,7 +6,7 @@ import de.abiturplanung.gui.dialogs.PlanungsnotizenDialog;
 import de.abiturplanung.gui.dialogs.PruefungstagAnlegenDialog;
 import de.abiturplanung.gui.menue.Hauptmenue;
 import de.abiturplanung.gui.menue.HauptmenueAktionen;
-import de.abiturplanung.gui.planung.MuendlichePruefungenPanel;
+import de.abiturplanung.gui.planung.MuendlichePruefungenModulPanel;
 import de.abiturplanung.gui.planung.SchriftlichePruefungenPanel;
 import de.abiturplanung.gui.stammdaten.StammdatenPanel;
 import de.abiturplanung.importer.LeistungsdatenImportbericht;
@@ -42,7 +42,7 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
     private final CardLayout modulLayout = new CardLayout();
     private final JPanel modulPanel = new JPanel(modulLayout);
 
-    private MuendlichePruefungenPanel muendlichePruefungenPanel;
+    private MuendlichePruefungenModulPanel muendlichePruefungenModulPanel;
     private StammdatenPanel stammdatenPanel;
     private FormularModulPanel formularPanel;
     private SchriftlichePruefungenPanel schriftlichePruefungenPanel;
@@ -71,16 +71,16 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
         this.datenbank = datenbank;
         importMenue.setEnabled(true);
         modulPanel.removeAll();
-        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank);
+        muendlichePruefungenModulPanel = new MuendlichePruefungenModulPanel(abitur, datenbank);
         stammdatenPanel = new StammdatenPanel(abitur, datenbank);
         stammdatenPanel.setNachStammdatenAenderung(this::ansichtenAktualisieren);
         formularPanel = new FormularModulPanel(abitur);
         schriftlichePruefungenPanel = new SchriftlichePruefungenPanel(abitur, datenbank);
-        modulPanel.add(muendlichePruefungenPanel, Modul.MUENDLICH_AB4.name());
+        modulPanel.add(muendlichePruefungenModulPanel, Modul.MUENDLICH_AB4.name());
         modulPanel.add(stammdatenPanel, Modul.STAMMDATEN.name());
         modulPanel.add(formularPanel, Modul.FORMULARE.name());
         modulPanel.add(schriftlichePruefungenPanel, Modul.SCHRIFTLICH.name());
-        zeigeModul(Modul.FORMULARE);
+        zeigeModul(Modul.MUENDLICH_AB4);
         statusleiste.setText("Datenbank: " + datenbank.getPfad().getFileName() + " | " + abitur.getPruefungen().size() + " Prüfungen geladen");
         add(modulPanel, BorderLayout.CENTER);
         add(statusleiste, BorderLayout.SOUTH);
@@ -300,7 +300,7 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
         if (eingabe == null) return;
 
         if (eingabe.modul() == Modul.MUENDLICH_AB4) {
-            muendlichePruefungenPanel.pruefungstagHinzufuegen(eingabe.datum());
+            muendlichePruefungenModulPanel.pruefungstagHinzufuegen(eingabe.datum());
             zeigeModul(Modul.MUENDLICH_AB4);
         }
 
@@ -315,7 +315,11 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
         if (abitur == null) return;
 
         if (aktivesModul == Modul.MUENDLICH_AB4) {
-            muendlichePruefungenPanel.pruefungstagEntfernen();
+            if (muendlichePruefungenModulPanel.istPruefungsplanungAktiv()) {
+                muendlichePruefungenModulPanel.pruefungstagEntfernen();
+            } else {
+                JOptionPane.showMessageDialog(this, "Bitte wechseln Sie zunächst zur Prüfungsplanung.");
+            }
         }
         if (aktivesModul == Modul.SCHRIFTLICH) {
             schriftlichePruefungenPanel.pruefungstagEntfernen();
@@ -327,7 +331,7 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
         if (abitur == null) return;
 
         if (aktivesModul == Modul.MUENDLICH_AB4) {
-            muendlichePruefungenPanel.datumPreufungstagAendern();
+            muendlichePruefungenModulPanel.datumPruefungstagAendern();
         }
 
         if (aktivesModul == Modul.SCHRIFTLICH) {
@@ -469,7 +473,7 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
                 datenbank.aktualisierePruefungsfolge(pruefung);
                 count++;
             }
-            muendlichePruefungenPanel.planungsvorratAktualisieren();
+            muendlichePruefungenModulPanel.planungsvorratAktualisieren();
             JOptionPane.showMessageDialog(this, count + " Prüfungsfolgen erfolgreich importiert.");
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Die Daten konnten nicht gespeichert werden:\n" + e.getMessage(), "Fehler beim Export", JOptionPane.ERROR_MESSAGE);
@@ -516,7 +520,7 @@ public class MainFrame extends JFrame implements HauptmenueAktionen {
 
     private void ansichtenAktualisieren() {
         stammdatenPanel.ansichtAktualisieren();
-        muendlichePruefungenPanel.ansichtAktualisieren();
+        muendlichePruefungenModulPanel.ansichtAktualisieren();
         schriftlichePruefungenPanel.ansichtenAktualisieren();
     }
 }

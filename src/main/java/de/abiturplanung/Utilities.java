@@ -8,6 +8,7 @@ public final class Utilities {
 
     private static final DateTimeFormatter FORMAT = DateTimeFormatter.ofPattern("dd.MM.yyyy");
     private static final DateTimeFormatter DATUM_KURZ_FORMAT = DateTimeFormatter.ofPattern("EE, dd.MM.", Locale.GERMAN);
+    private static final DateTimeFormatter DATUM_FORMAT_VOLLERTAG = DateTimeFormatter.ofPattern("EEEE, dd.MM.", Locale.GERMAN);
 
     private Utilities() {
         // Verhindert die Instanziierung
@@ -61,5 +62,9 @@ public final class Utilities {
 
     public static String formatiereDatumKurz(LocalDate datum) {
         return datum == null ? "" : datum.format(DATUM_KURZ_FORMAT);
+    }
+
+    public static String formatiereDatumVollerWochentag(LocalDate datum) {
+        return datum == null ? "" : datum.format(DATUM_FORMAT_VOLLERTAG);
     }
 }

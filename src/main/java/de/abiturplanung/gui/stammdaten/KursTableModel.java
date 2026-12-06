@@ -10,13 +10,12 @@ public class KursTableModel extends AbstractTableModel {
     private static final String[] SPALTEN= {"Bezeichnung", "Fach", "Fachlehrer", "Kursart"};
     private List<Kurs> kurse;
     private Consumer<KursTableModel.KursAenderung> nachAenderung;
+    public record KursAenderung(String bezeichnung, int spalte, Object wert) {};
 
     public KursTableModel(Abitur abitur) {
         this.abitur = abitur;
         aktualisieren();
     }
-
-    public record KursAenderung(String bezeichnung, int spalte, Object wert) {};
 
     public void setNachAenderung(Consumer<KursTableModel.KursAenderung> nachAenderung) {
         this.nachAenderung = nachAenderung;
