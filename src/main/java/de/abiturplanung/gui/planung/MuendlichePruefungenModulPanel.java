@@ -10,7 +10,6 @@ import de.abiturplanung.persistence.Datenbank;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.event.ActionEvent;
 import java.sql.SQLException;
 import java.time.LocalDate;
 
@@ -31,6 +30,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         tabbedPane.add("Prüfungsplanung", muendlichePruefungenPanel);
         tabbedPane.add("Vorbereitungsraum", vorbereitungsraumPlanungsPanel);
         this.add(tabbedPane, BorderLayout.CENTER);
+        muendlichePruefungenPanel.setzeNachZeitrasterAenderung(vorbereitungsraumPlanungsPanel::ansichtAktualisieren);
     }
 
     public void ansichtAktualisieren() {
@@ -48,7 +48,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         int slot = aenderung.slot();
         Lehrer lehrer = aenderung.lehrer();
         try {
-            datenbank.aendereAufsichtVorbereitungsraum(raum, slot, lehrer);
+            datenbank.aendereAufsichtVorbereitungsraum(raum, raum.getSlotBeginn(slot), lehrer);
             raum.setAufsicht(slot, lehrer);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Die Aufsicht konnte nicht geändert werden.\n" + e.getMessage(), "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
@@ -75,7 +75,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
             JOptionPane.showMessageDialog(this, "Der Raum ist an diesem Prüfungstag bereits als Vorbereitungsraum eingerichtet.");
             return;
         }
-        Vorbereitungsraum vorbereitungsraum = new Vorbereitungsraum(eingabe.pruefungstag(), eingabe.raum(), eingabe.beginn(), eingabe.ende());
+        Vorbereitungsraum vorbereitungsraum = new Vorbereitungsraum(eingabe.pruefungstag(), eingabe.raum());
         try {
             datenbank.fuegeVorbereitungsraumHinzu(vorbereitungsraum);
             vorbereitungsraum.getPruefungstag().vorbereitungsraumHinzufuegen(vorbereitungsraum);

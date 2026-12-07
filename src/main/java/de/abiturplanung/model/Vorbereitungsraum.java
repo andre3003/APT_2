@@ -2,27 +2,19 @@ package de.abiturplanung.model;
 
 import java.time.Duration;
 import java.time.LocalTime;
+import java.util.HashMap;
+import java.util.Map;
 
 public class Vorbereitungsraum {
     private Long iD;
     public static final int SLOTDAUER = 30;
     private final Pruefungstag pruefungstag;
     private final Raum raum;
-    private final LocalTime beginn;
-    private Lehrer [] aufsichten;
+    private final Map<LocalTime, Lehrer> aufsichtenMap = new HashMap<>();
 
-    public Vorbereitungsraum(Pruefungstag pruefungstag, Raum raum, LocalTime beginn, LocalTime ende) {
-        this(pruefungstag, raum, beginn, berechneAnzahlZeitslots(beginn, ende));
-    }
-
-    public Vorbereitungsraum(Pruefungstag pruefungstag, Raum raum, LocalTime beginn, int anzahlZeitslots) {
-        if (anzahlZeitslots <= 0) {
-            throw new IllegalArgumentException("Die Anzahl der Zeitslots muss positiv sein.");
-        }
+    public Vorbereitungsraum(Pruefungstag pruefungstag, Raum raum) {
         this.pruefungstag = pruefungstag;
         this.raum = raum;
-        this.beginn = beginn;
-        aufsichten = new Lehrer[anzahlZeitslots];
     }
 
     public Long getiD() {
@@ -42,11 +34,23 @@ public class Vorbereitungsraum {
     }
 
     public void setAufsicht(int slot, Lehrer lehrer) {
-        aufsichten[slot] = lehrer;
+        setAufsicht(getSlotBeginn(slot), lehrer);
     }
 
-    public Lehrer getAufsicht(int slot){
-        return aufsichten[slot];
+    public void setAufsicht(LocalTime start, Lehrer lehrer) {
+        if (lehrer == null) {
+            aufsichtenMap.remove(start);
+        } else {
+            aufsichtenMap.put(start, lehrer);
+        }
+    }
+
+    public Lehrer getAufsicht(int slot) {
+        return aufsichtenMap.get(getSlotBeginn(slot));
+    }
+
+    public void entferneUngueltigeAufsichten() {
+        aufsichtenMap.keySet().removeIf(zeit -> zeit.isBefore(getBeginn()) || !zeit.isBefore(getEnde()));
     }
 
     public Pruefungstag getPruefungstag() {
@@ -58,22 +62,19 @@ public class Vorbereitungsraum {
     }
 
     public LocalTime getBeginn() {
-        return beginn;
+        return pruefungstag.getStartzeit().minusMinutes(SLOTDAUER);
     }
 
     public LocalTime getEnde() {
-        return beginn.plusMinutes((long) aufsichten.length * SLOTDAUER);
+        return pruefungstag.getEndzeit();
     }
 
     public int getAnzahlZeitslots() {
-        return aufsichten.length;
+        return berechneAnzahlZeitslots(getBeginn(), getEnde());
     }
 
     public LocalTime getSlotBeginn(int slot) {
-        if (slot < 0 || slot >= aufsichten.length) {
-            throw new IndexOutOfBoundsException("Ungültiger Zeitslot: " + slot);
-        }
-        return beginn.plusMinutes((long) slot * SLOTDAUER);
+        return getBeginn().plusMinutes(slot * (long) SLOTDAUER);
     }
 
     public LocalTime getSlotEnde(int slot) {

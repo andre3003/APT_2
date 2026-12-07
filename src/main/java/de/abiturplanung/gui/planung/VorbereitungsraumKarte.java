@@ -58,6 +58,9 @@ public class VorbereitungsraumKarte extends JPanel {
         this.setComponentPopupMenu(popupMenu);
         tabellenPanel.setComponentPopupMenu(popupMenu);
         tabelle.setComponentPopupMenu(popupMenu);
+        this.setPreferredSize(new Dimension(220, getPreferredSize().height));
+        setMaximumSize(getPreferredSize());
+        setAlignmentY(Component.TOP_ALIGNMENT);
         revalidate();
         repaint();
     }

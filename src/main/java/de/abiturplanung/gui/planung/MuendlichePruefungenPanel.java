@@ -23,6 +23,10 @@ public class MuendlichePruefungenPanel extends JPanel {
         this.add(splitPane);
     }
 
+    public void setzeNachZeitrasterAenderung(Runnable nachZeitrasterAenderung) {
+        pruefungstagePanel.setzeNachZeitrasterAenderung(nachZeitrasterAenderung);
+    }
+
 
     public void ansichtAktualisieren() {
         planungsvorratPanel.ansichtAktualisieren();

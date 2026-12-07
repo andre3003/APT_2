@@ -224,10 +224,17 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
             pruefungstag.setEndzeit(neueEndzeit);
             datenbank.aktualisierePruefungstag(pruefungstag);
             ansichtAktualisieren();
+
         } catch (SQLException e) {
             e.printStackTrace();
             JOptionPane.showMessageDialog(this, "Die Änderung konnte nicht gespeichert werden.\nBitte starten Sie die Anwendung neu.", "Fehler", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private Runnable nachZeitrasterAenderung = () -> {};
+
+    public void setzeNachZeitrasterAenderung(Runnable nachZeitrasterAenderung) {
+        this.nachZeitrasterAenderung = nachZeitrasterAenderung;
     }
 
     public void datumPruefungstagAendern() {

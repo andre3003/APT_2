@@ -37,7 +37,8 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
         btPdf.addActionListener(this::btPdfAction);
         control.add(btPdf);
         this.add(control, BorderLayout.SOUTH);
-        kartenPanel = new JPanel(new GridLayout(1, 0, 10, 10));
+        kartenPanel = new JPanel();
+        kartenPanel.setLayout(new BoxLayout(kartenPanel, BoxLayout.X_AXIS));
         kartenPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         JPanel container = new JPanel(new BorderLayout());
         container.add(kartenPanel, BorderLayout.NORTH);
@@ -68,6 +69,7 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
             for (Vorbereitungsraum vorbereitungsraum : pt.gibVorbereitungsraeume()) {
                 VorbereitungsraumKarte karte = new VorbereitungsraumKarte(vorbereitungsraum, abitur, aufsichtAenderungConsumer, vorbereitungsraumEntfernenConsumer);
                 kartenPanel.add(karte);
+                kartenPanel.add(Box.createHorizontalStrut(10));
             }
         }
         kartenPanel.revalidate();
