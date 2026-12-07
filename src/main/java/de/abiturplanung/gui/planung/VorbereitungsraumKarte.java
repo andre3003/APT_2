@@ -7,8 +7,8 @@ import de.abiturplanung.model.Lehrer;
 import de.abiturplanung.model.Vorbereitungsraum;
 
 import javax.swing.*;
-import javax.swing.table.TableModel;
 import java.awt.*;
+import java.awt.event.ActionEvent;
 import java.util.function.Consumer;
 
 public class VorbereitungsraumKarte extends JPanel {
@@ -16,13 +16,15 @@ public class VorbereitungsraumKarte extends JPanel {
     private VorbereitungsraumTableModel model;
     private Vorbereitungsraum vorbereitungsraum;
     private final Abitur abitur;
+    private final Consumer<Vorbereitungsraum> vorbereitungsraumEnfernenConsumer;
 
 
-    public VorbereitungsraumKarte(Vorbereitungsraum vorbereitungsraum, Abitur abitur, Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer) {
+    public VorbereitungsraumKarte(Vorbereitungsraum vorbereitungsraum, Abitur abitur, Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer,
+                                  Consumer<Vorbereitungsraum> vorbereitungsraumEnfernenConsumer) {
         this.vorbereitungsraum = vorbereitungsraum;
         this.model = new VorbereitungsraumTableModel(vorbereitungsraum);
         model.setAufsichtAenderungConsumer(aufsichtAenderungConsumer);
-
+        this.vorbereitungsraumEnfernenConsumer = vorbereitungsraumEnfernenConsumer;
         this.abitur = abitur;
         setLayout(new BorderLayout(5, 10));
         setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Color.GRAY), BorderFactory.createEmptyBorder(10, 12, 10, 12)));
@@ -49,9 +51,23 @@ public class VorbereitungsraumKarte extends JPanel {
             comboBox.addItem(lehrer);
         }
         tabelle.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(comboBox));
-
+        JPopupMenu popupMenu = new JPopupMenu();
+        JMenuItem entfernen = new JMenuItem("Vorbereitungsraum entfernen");
+        entfernen.addActionListener(this::vorbereitungsraumLoeschenAction);
+        popupMenu.add(entfernen);
+        this.setComponentPopupMenu(popupMenu);
+        tabellenPanel.setComponentPopupMenu(popupMenu);
+        tabelle.setComponentPopupMenu(popupMenu);
         revalidate();
         repaint();
+    }
+
+    private void vorbereitungsraumLoeschenAction(ActionEvent event) {
+        int auswahl = JOptionPane.showConfirmDialog(null, "Wollen Sie den Vorbereitungsraum " + vorbereitungsraum.getRaum()
+                + " am " + (Utilities.formatiereDatum(vorbereitungsraum.getPruefungstag().getDatum()) + " wirklich löschen?"), "Vorbereitungsraum löschen", JOptionPane.YES_NO_CANCEL_OPTION);
+        if (auswahl == JOptionPane.YES_OPTION) {
+            vorbereitungsraumEnfernenConsumer.accept(vorbereitungsraum);
+        }
     }
 
     public void ansichtAktualisieren() {

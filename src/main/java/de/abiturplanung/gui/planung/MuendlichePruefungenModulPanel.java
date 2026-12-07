@@ -4,6 +4,7 @@ import de.abiturplanung.gui.dialogs.VorbereitungsraumAnlegenDialog;
 import de.abiturplanung.gui.model.VorbereitungsraumTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Lehrer;
+import de.abiturplanung.model.Pruefungstag;
 import de.abiturplanung.model.Vorbereitungsraum;
 import de.abiturplanung.persistence.Datenbank;
 
@@ -25,7 +26,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         this.abitur = abitur;
         this.datenbank = datenbank;
         muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank);
-        vorbereitungsraumPlanungsPanel = new VorbereitungsraumPlanungsPanel(abitur, this::vorbereitungsraumHinzufuegen, this::aufsichtAendern);
+        vorbereitungsraumPlanungsPanel = new VorbereitungsraumPlanungsPanel(abitur, this::vorbereitungsraumHinzufuegen, this::aufsichtAendern, this::vorbereitungsraumEntfernen);
         tabbedPane = new JTabbedPane();
         tabbedPane.add("Prüfungsplanung", muendlichePruefungenPanel);
         tabbedPane.add("Vorbereitungsraum", vorbereitungsraumPlanungsPanel);
@@ -80,6 +81,19 @@ public class MuendlichePruefungenModulPanel extends JPanel {
             vorbereitungsraum.getPruefungstag().vorbereitungsraumHinzufuegen(vorbereitungsraum);
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Der Vorbereitungsraum konnte nicht angelegt werden.\n" + e.getMessage(), "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    public void vorbereitungsraumEntfernen(Vorbereitungsraum vorbereitungsraum) {
+        if (vorbereitungsraum == null) return;
+        try {
+            datenbank.loescheVorbereitungsraum(vorbereitungsraum);
+            Pruefungstag pt = vorbereitungsraum.getPruefungstag();
+            pt.vorbereitungsraumEntfernen(vorbereitungsraum);
+            vorbereitungsraumPlanungsPanel.ansichtAktualisieren();
+
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Vorbereitungsraum konnte nicht entfernt werden", "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
         }
     }
 

@@ -124,7 +124,9 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         }
         try {
             if (anzahlPruefungen == 0) {
-                int bestaetigung = JOptionPane.showConfirmDialog(this, "Prüfungstag " + pruefungstag.getDatum().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " wirklich löschen?", "Prüfungstag löschen", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+                int bestaetigung = JOptionPane.showConfirmDialog(this, "Prüfungstag "
+                        + pruefungstag.getDatum().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " wirklich löschen?",
+                        "Prüfungstag löschen", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
                 if (bestaetigung == JOptionPane.YES_OPTION) {
                     abitur.loeschePruefungstag(pruefungstag, true);
                     datenbank.loeschePruefungstag(pruefungstag);
