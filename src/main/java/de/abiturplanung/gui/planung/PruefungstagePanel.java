@@ -4,6 +4,7 @@ import de.abiturplanung.gui.dialogs.PruefungstagDatumDialog;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Pruefung;
 import de.abiturplanung.model.Pruefungstag;
+import de.abiturplanung.model.Vorbereitungsraum;
 import de.abiturplanung.persistence.Datenbank;
 import de.abiturplanung.service.Kollisionspruefer;
 import de.config.AppEinstellungen;
@@ -125,7 +126,7 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         try {
             if (anzahlPruefungen == 0) {
                 int bestaetigung = JOptionPane.showConfirmDialog(this, "Prüfungstag "
-                        + pruefungstag.getDatum().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " wirklich löschen?",
+                                + pruefungstag.getDatum().format(DateTimeFormatter.ofPattern("dd.MM.yyyy")) + " wirklich löschen?",
                         "Prüfungstag löschen", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
                 if (bestaetigung == JOptionPane.YES_OPTION) {
                     abitur.loeschePruefungstag(pruefungstag, true);
@@ -201,11 +202,19 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
                 return;
             }
         }
+        LocalTime alteStartzeit = pruefungstag.getStartzeit();
         try {
             pruefungstag.setStartzeit(neueStartzeit);
-            datenbank.aktualisierePruefungstag(pruefungstag);
+            datenbank.aktualisiereNachZeitrasteraenderung(pruefungstag, alteStartzeit, pruefungstag.getEndzeit());
+            if (neueStartzeit.isAfter(alteStartzeit)) {
+                for (Vorbereitungsraum raum : pruefungstag.gibVorbereitungsraeume()) {
+                    raum.entferneUngueltigeAufsichten();
+                }
+            }
             ansichtAktualisieren();
+            nachZeitrasterAenderung.run();
         } catch (SQLException e) {
+            pruefungstag.setStartzeit(alteStartzeit);
             JOptionPane.showMessageDialog(this, "Die Änderung konnte nicht gespeichert werden.\nBitte starten Sie die Anwendung neu.", "Fehler", JOptionPane.ERROR_MESSAGE);
         }
     }
@@ -220,18 +229,24 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
                 return;
             }
         }
+        LocalTime alteEndzeit = pruefungstag.getEndzeit();
         try {
             pruefungstag.setEndzeit(neueEndzeit);
-            datenbank.aktualisierePruefungstag(pruefungstag);
+            datenbank.aktualisiereNachZeitrasteraenderung(pruefungstag, pruefungstag.getStartzeit(), alteEndzeit);
+            for (Vorbereitungsraum raum : pruefungstag.gibVorbereitungsraeume()) {
+                raum.entferneUngueltigeAufsichten();
+            }
             ansichtAktualisieren();
-
+            nachZeitrasterAenderung.run();
         } catch (SQLException e) {
+            pruefungstag.setEndzeit(alteEndzeit);
             e.printStackTrace();
             JOptionPane.showMessageDialog(this, "Die Änderung konnte nicht gespeichert werden.\nBitte starten Sie die Anwendung neu.", "Fehler", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private Runnable nachZeitrasterAenderung = () -> {};
+    private Runnable nachZeitrasterAenderung = () -> {
+    };
 
     public void setzeNachZeitrasterAenderung(Runnable nachZeitrasterAenderung) {
         this.nachZeitrasterAenderung = nachZeitrasterAenderung;

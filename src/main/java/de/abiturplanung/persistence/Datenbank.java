@@ -950,7 +950,7 @@ public class Datenbank {
         }
     }
 
-    public void aendereAufsichtVorbereitungsraum(Vorbereitungsraum raum, LocalTime start, Lehrer lehrer) throws SQLException {
+    private void aendereAufsichtVorbereitungsraum(Connection connection, Vorbereitungsraum raum, LocalTime start, Lehrer lehrer) throws SQLException {
         String sql;
         if (lehrer == null) {
             sql = "DELETE FROM aufsicht WHERE raum_id = ? AND start = ?";
@@ -963,7 +963,7 @@ public class Datenbank {
                     DO UPDATE SET lehrer = excluded.lehrer;
                     """;
         }
-        try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setLong(1, raum.getiD());
             statement.setString(2, start.toString());
             if (lehrer != null) {
@@ -972,6 +972,13 @@ public class Datenbank {
             statement.executeUpdate();
         }
     }
+
+    public void aendereAufsichtVorbereitungsraum(Vorbereitungsraum raum, LocalTime start, Lehrer lehrer) throws SQLException{
+        try (Connection connection = getConnection()){
+            aendereAufsichtVorbereitungsraum(connection, raum, start, lehrer);
+        }
+    }
+
 
     private Map<Long, Hilfsmittel> ladeHilfsmittel(Connection connection, Abitur abitur) throws SQLException {
         Map<Long, Hilfsmittel> hilfsmittelMap = new HashMap<>();
@@ -1838,9 +1845,9 @@ public class Datenbank {
         }
     }
 
-    public void aktualisierePruefungstag(Pruefungstag pruefungstag) throws SQLException {
+    public void aktualisierePruefungstag(Connection connection, Pruefungstag pruefungstag) throws SQLException {
         String sql = "UPDATE pruefungstag SET startzeit = ?, endzeit = ?, anzahl_planungsspalten = ? WHERE datum = ?";
-        try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, pruefungstag.getStartzeit().toString());
             statement.setString(2, pruefungstag.getEndzeit().toString());
             statement.setInt(3, pruefungstag.getAnzahlPlanungsspalten());
@@ -1849,6 +1856,30 @@ public class Datenbank {
         } catch (Exception e) {
             e.printStackTrace();
             throw new RuntimeException(e);
+        }
+    }
+
+    public void aktualisierePruefungstag(Pruefungstag pruefungstag) throws SQLException {
+        try (Connection connection = getConnection()){
+            aktualisierePruefungstag(connection, pruefungstag);
+        }
+    }
+
+    public void aktualisiereNachZeitrasteraenderung(Pruefungstag pruefungstag, LocalTime alteStartzeit, LocalTime alteEndzeit) throws SQLException {
+        try (Connection connection = getConnection()) {
+            connection.setAutoCommit(false);
+            aktualisierePruefungstag(pruefungstag);
+            if (pruefungstag.getEndzeit().isBefore(alteEndzeit)) {
+                for (Vorbereitungsraum raum : pruefungstag.gibVorbereitungsraeume()) {
+                    aendereAufsichtVorbereitungsraum(connection, raum, pruefungstag.getEndzeit(), null);
+                }
+            }
+            if (pruefungstag.getStartzeit().isAfter((alteStartzeit))) {
+                for (Vorbereitungsraum raum : pruefungstag.gibVorbereitungsraeume()) {
+                    aendereAufsichtVorbereitungsraum(connection, raum, alteStartzeit.minusMinutes(30), null);
+                }
+            }
+            connection.commit();
         }
     }
 
