@@ -28,6 +28,7 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
     private Kollisionspruefer kollisionspruefer;
     private Pruefung kopiertePruefung;
     private final Runnable planungsvorratAnsichtAktualisieren;
+    private Runnable aufsichtenKollisionenAktualisieren;
 
     public PruefungstagePanel(Abitur abitur, Datenbank datenbank, Runnable planungsvorratAktualisieren) {
         this.abitur = abitur;
@@ -38,6 +39,10 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         add(tabbedPane, BorderLayout.CENTER);
         tabbedPane.addChangeListener(this::selektionenAufheben);
         ansichtAktualisieren();
+    }
+
+    public void setAufsichtenKollisionenAktualisieren(Runnable aufsichtenKollisionenAktualisieren) {
+        this.aufsichtenKollisionenAktualisieren = aufsichtenKollisionenAktualisieren;
     }
 
     private void selektionenAufheben(ChangeEvent e) {
@@ -87,6 +92,7 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
             panel.ansichtAktualisieren();
         }
         planungsvorratAnsichtAktualisieren.run();
+        aufsichtenKollisionenAktualisieren.run();
     }
 
     public void pruefungstagHinzufuegen(LocalDate datum) {

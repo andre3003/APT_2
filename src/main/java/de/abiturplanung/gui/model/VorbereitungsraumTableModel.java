@@ -38,7 +38,6 @@ public class VorbereitungsraumTableModel extends AbstractTableModel {
         return columnIndex == SPALTE_AUFSICHT;
     }
 
-
     @Override
     public String getColumnName(int col) {
         return SPALTENNAMEN[col];
@@ -62,6 +61,7 @@ public class VorbereitungsraumTableModel extends AbstractTableModel {
     }
 
     public void aktualisieren() {
+
         fireTableDataChanged();
     }
 }

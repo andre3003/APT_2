@@ -4,12 +4,18 @@ import de.abiturplanung.Utilities;
 import de.abiturplanung.gui.model.VorbereitungsraumTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Lehrer;
+import de.abiturplanung.model.Pruefung;
 import de.abiturplanung.model.Vorbereitungsraum;
 
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
 import java.awt.event.ActionEvent;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.List;
 
 public class VorbereitungsraumKarte extends JPanel {
     private JTable tabelle;
@@ -17,6 +23,7 @@ public class VorbereitungsraumKarte extends JPanel {
     private Vorbereitungsraum vorbereitungsraum;
     private final Abitur abitur;
     private final Consumer<Vorbereitungsraum> vorbereitungsraumEnfernenConsumer;
+    private Map<Integer, List<Pruefung>> kollisionen = new HashMap<>();
 
 
     public VorbereitungsraumKarte(Vorbereitungsraum vorbereitungsraum, Abitur abitur, Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer,
@@ -51,6 +58,7 @@ public class VorbereitungsraumKarte extends JPanel {
             comboBox.addItem(lehrer);
         }
         tabelle.getColumnModel().getColumn(1).setCellEditor(new DefaultCellEditor(comboBox));
+        tabelle.getColumnModel().getColumn(1).setCellRenderer(renderer);
         JPopupMenu popupMenu = new JPopupMenu();
         JMenuItem entfernen = new JMenuItem("Vorbereitungsraum entfernen");
         entfernen.addActionListener(this::vorbereitungsraumLoeschenAction);
@@ -73,8 +81,58 @@ public class VorbereitungsraumKarte extends JPanel {
         }
     }
 
+    public void setzeKollisionen(Map<Integer, List<Pruefung>> kollisionen) {
+        this.kollisionen = kollisionen;
+        tabelle.repaint();
+    }
+
+//    public void aendereKollisionen(Map<Integer, List<Pruefung>> kollisionen, int slot) {
+//        if (kollisionen.isEmpty()) {
+//            this.kollisionen.remove(slot);
+//            return;
+//        }
+//        for (var eintrag : kollisionen.entrySet()) {
+//            int key = eintrag.getKey();
+//            if (this.kollisionen.containsKey(key)) {
+//                this.kollisionen.replace(key, eintrag.getValue());
+//                return;
+//            }
+//            this.kollisionen.put(eintrag.getKey(), eintrag.getValue());
+//        }
+//    }
+
+    public void aendereKollisionen(int slot, List<Pruefung> kollisionen) {
+        if (kollisionen.isEmpty()) {
+            this.kollisionen.remove(slot);
+            return;
+        }
+            if (this.kollisionen.containsKey(slot)) {
+                this.kollisionen.replace(slot, kollisionen);
+                return;
+            }
+            this.kollisionen.put(slot, kollisionen);
+        }
+
+
     public void ansichtAktualisieren() {
         model.aktualisieren();
+    }
+
+    DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            if (kollisionen.containsKey(row)) {
+                c.setBackground(Color.RED);
+            } else {
+                c.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            }
+            return c;
+        }
+    };
+
+    public Vorbereitungsraum gibVorbereitungsraum() {
+        return vorbereitungsraum;
     }
 
 }

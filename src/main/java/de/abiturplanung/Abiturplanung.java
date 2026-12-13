@@ -33,6 +33,7 @@ public class Abiturplanung {
             Datenbank datenbank = new Datenbank(letzterPfad);
             Abitur abitur = datenbank.ladeAbitur();
             mainFrame.initialisierePlanung(abitur, datenbank);
+//            System.out.println("TEST"  + mainFrame.getClass().isInstance()    equals("JFrame"));
         }
         mainFrame.setVisible(true);
     }

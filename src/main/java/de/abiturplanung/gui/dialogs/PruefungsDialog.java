@@ -174,17 +174,11 @@ public class PruefungsDialog extends JDialog {
     }
 
     private void okAction(ActionEvent event) {
-
         pruefung.setRaum((Raum) cmbRaum.getSelectedItem());
-
         pruefung.setPruefer((Lehrer) cmbPruefer.getSelectedItem());
-
         pruefung.setSchriftfuehrer((Lehrer) cmbSchriftfuehrer.getSelectedItem());
-
         pruefung.setVorsitz((Lehrer) cmbVorsitz.getSelectedItem());
-
         gespeichert = true;
-
         dispose();
     }
 

@@ -24,7 +24,6 @@ public class PruefungsKarte extends JPanel {
     private JPopupMenu popupMenu;
     private PruefungsKartenAktionen aktionen;
 
-
     public PruefungsKarte(Abitur abitur, Pruefung pruefung, PruefungsKartenAktionen aktionen, List<Pruefung> kollisionen){
         this.pruefung = pruefung;
         this.kollisionen = kollisionen;

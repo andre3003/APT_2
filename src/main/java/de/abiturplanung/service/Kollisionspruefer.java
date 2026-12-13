@@ -1,8 +1,5 @@
 package de.abiturplanung.service;
-
-import de.abiturplanung.model.Abitur;
-import de.abiturplanung.model.Pruefung;
-
+import de.abiturplanung.model.*;
 import java.time.Duration;
 import java.util.*;
 
@@ -29,9 +26,7 @@ public class Kollisionspruefer {
         if (a.getPlanungsspalte() == b.getPlanungsspalte()) {
             return false;
         }
-
         long minutenAbstand = Math.abs(Duration.between(a.getBeginn(), b.getBeginn()).toMinutes()); //Math.abs entfernt ein mögliches negatives Vorzeichen bei der Berechnung des Minutenabstandes.
-
         return minutenAbstand <= 60;
     }
 
@@ -41,7 +36,6 @@ public class Kollisionspruefer {
         }
         return pruefePersonalkollision(a, b) || pruefeRaumKollision(a, b);
     }
-
 
     private boolean pruefePersonalkollision(Pruefung a, Pruefung b) {
         Set<String> kommission = new HashSet<>();
@@ -63,7 +57,6 @@ public class Kollisionspruefer {
         return a.getRaum() != null && b.getRaum() != null && a.getRaum().getBezeichnung().equals(b.getRaum().getBezeichnung());
     }
 
-
     public List<Pruefung> findeKollisionen(Pruefung pruefung) {
         ArrayList<Pruefung> result = new ArrayList<>();
         List<Pruefung> pruefungen = abitur.getPruefungen();
@@ -78,7 +71,6 @@ public class Kollisionspruefer {
 
     public Map <Pruefung, List<Pruefung>> findeAlleKollisionen() {
         Map<Pruefung, List<Pruefung>> result = new HashMap<>();
-
         for (Pruefung pruefung : abitur.getPruefungen()) {
             List<Pruefung> kollisionen = findeKollisionen(pruefung);
             if (!kollisionen.isEmpty()) {

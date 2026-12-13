@@ -27,6 +27,10 @@ public class MuendlichePruefungenPanel extends JPanel {
         pruefungstagePanel.setzeNachZeitrasterAenderung(nachZeitrasterAenderung);
     }
 
+    public void setzeAufsichtenKollisionenAktualisieren(Runnable aufischtenKollisionenAktualisieren) {
+        pruefungstagePanel.setAufsichtenKollisionenAktualisieren(aufischtenKollisionenAktualisieren);
+    }
+
 
     public void ansichtAktualisieren() {
         planungsvorratPanel.ansichtAktualisieren();

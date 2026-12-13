@@ -1,8 +1,14 @@
 package de.abiturplanung.model;
 
+import de.abiturplanung.gui.planung.Hilfsmittel;
+
+import javax.swing.*;
 import java.time.Duration;
+import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class Vorbereitungsraum {
@@ -11,6 +17,8 @@ public class Vorbereitungsraum {
     private final Pruefungstag pruefungstag;
     private final Raum raum;
     private final Map<LocalTime, Lehrer> aufsichtenMap = new HashMap<>();
+
+//    public record Aufsicht (Pruefungstag pruefungungstag, LocalTime beginn, Lehrer aufsicht, Raum raum) { }
 
     public Vorbereitungsraum(Pruefungstag pruefungstag, Raum raum) {
         this.pruefungstag = pruefungstag;
@@ -75,6 +83,17 @@ public class Vorbereitungsraum {
 
     public LocalTime getSlotBeginn(int slot) {
         return getBeginn().plusMinutes(slot * (long) SLOTDAUER);
+    }
+
+    public int getAufsichtsSlot(LocalTime slotBeginn) {
+        int anzahlZeitslots = berechneAnzahlZeitslots(pruefungstag.getStartzeit(), pruefungstag.getEndzeit());
+        LocalTime start = pruefungstag.getStartzeit();
+        int slot = 0;
+        while(start.isBefore(slotBeginn)){
+            start.plusMinutes(SLOTDAUER);
+            slot++;
+        }
+        return slot;
     }
 
     public LocalTime getSlotEnde(int slot) {

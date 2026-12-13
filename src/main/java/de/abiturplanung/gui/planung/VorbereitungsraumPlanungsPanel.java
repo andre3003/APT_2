@@ -5,6 +5,7 @@ import de.abiturplanung.formulare.vorbereitungsraum.PdfAufsichtenVorbereitungsra
 import de.abiturplanung.gui.dialogs.VorbereitungsraumAnlegenDialog;
 import de.abiturplanung.gui.model.VorbereitungsraumTableModel;
 import de.abiturplanung.model.Abitur;
+import de.abiturplanung.model.Pruefung;
 import de.abiturplanung.model.Pruefungstag;
 import de.abiturplanung.model.Vorbereitungsraum;
 
@@ -13,6 +14,7 @@ import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 public class VorbereitungsraumPlanungsPanel extends JPanel {
@@ -21,6 +23,8 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
     private final Consumer<VorbereitungsraumAnlegenDialog.Eingabe> eingabeConsumer;
     private final Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer;
     private final Consumer<Vorbereitungsraum> vorbereitungsraumEntfernenConsumer;
+    private List<VorbereitungsraumKarte> raumkarten = new ArrayList<>();
+
 
     public VorbereitungsraumPlanungsPanel(Abitur abitur, Consumer<VorbereitungsraumAnlegenDialog.Eingabe> eingabeConsumer,
                                           Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer, Consumer<Vorbereitungsraum> vorbereitungsraumEntfernenConsumer) {
@@ -31,7 +35,7 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
         this.vorbereitungsraumEntfernenConsumer = vorbereitungsraumEntfernenConsumer;
         JPanel control = new JPanel(new FlowLayout());
         JButton btHinzufuegen = new JButton("Vorbereitungsraum hinzufügen");
-        btHinzufuegen.addActionListener(this::btHizufuegenAction);
+        btHinzufuegen.addActionListener(this::btHinzufuegenAction);
         control.add(btHinzufuegen);
         JButton btPdf = new JButton("PDF erzeugen");
         btPdf.addActionListener(this::btPdfAction);
@@ -54,7 +58,7 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
         PdfErsteller.erstelle(this, "Aufsichtsplan Vorbereitungsräume", true, datei -> PdfAufsichtenVorbereitungsraum.erstelle(abitur, vorbereitungsraeume, datei) );
     }
 
-    private void btHizufuegenAction(ActionEvent event) {
+    private void btHinzufuegenAction(ActionEvent event) {
         VorbereitungsraumAnlegenDialog.Eingabe eingabe = VorbereitungsraumAnlegenDialog.anzeigen(this, abitur.getPruefungstage(), abitur.getRaeume());
         if (eingabe != null) {
             eingabeConsumer.accept(eingabe);
@@ -62,12 +66,29 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
         }
     }
 
+    public void setzeKollisionen(Vorbereitungsraum raum, Map<Integer, List<Pruefung>> kollisionen) {
+        for (VorbereitungsraumKarte karte : raumkarten) {
+            if (karte.gibVorbereitungsraum().equals(raum)) {
+                karte.setzeKollisionen(kollisionen);
+            }
+        }
+    }
+
+    public void aendereKollisionen(Vorbereitungsraum raum,  List<Pruefung> kollisionen, int slot){
+        for (VorbereitungsraumKarte karte : raumkarten) {
+            if (karte.gibVorbereitungsraum().equals(raum)) {
+                karte.aendereKollisionen(slot, kollisionen);
+            }
+        }
+    }
+
     public void ansichtAktualisieren() {
         kartenPanel.removeAll();
-        kartenPanel.removeAll();
+        raumkarten.clear();
         for (Pruefungstag pt : abitur.getPruefungstage()) {
             for (Vorbereitungsraum vorbereitungsraum : pt.gibVorbereitungsraeume()) {
                 VorbereitungsraumKarte karte = new VorbereitungsraumKarte(vorbereitungsraum, abitur, aufsichtAenderungConsumer, vorbereitungsraumEntfernenConsumer);
+                raumkarten.add(karte);
                 kartenPanel.add(karte);
                 kartenPanel.add(Box.createHorizontalStrut(10));
             }

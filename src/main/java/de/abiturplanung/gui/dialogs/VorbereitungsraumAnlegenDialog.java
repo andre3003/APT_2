@@ -61,6 +61,7 @@ public class VorbereitungsraumAnlegenDialog {
 
             Pruefungstag pt = (Pruefungstag) cbPruefungstag.getSelectedItem();
             Raum raum = (Raum) cbRaum.getSelectedItem();
+            System.out.println(raum.getBezeichnung());
 
             if (raum == null) {
                 JOptionPane.showMessageDialog(parent, "Für diesen Prüfungstag steht kein weiterer Vorbereitungsraum zur Verfügung.");
