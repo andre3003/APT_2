@@ -14,19 +14,23 @@ import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseMotionAdapter;
-import java.util.function.Consumer;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Function;
 
 public class PruefungsKarte extends JPanel {
 
     private final Pruefung pruefung;
-    private List<Pruefung> kollisionen;
+    private List<de.abiturplanung.model.Event> kollisionen = new ArrayList<>(); // = new ArrayList<>();
+
     private JPopupMenu popupMenu;
     private PruefungsKartenAktionen aktionen;
+    private final Function<de.abiturplanung.model.Event, List<de.abiturplanung.model.Event>> kollisionenabfrage;
 
-    public PruefungsKarte(Abitur abitur, Pruefung pruefung, PruefungsKartenAktionen aktionen, List<Pruefung> kollisionen){
+    public PruefungsKarte(Abitur abitur, Pruefung pruefung, PruefungsKartenAktionen aktionen, Function<de.abiturplanung.model.Event, List<de.abiturplanung.model.Event>> kollisionenabfrage){
         this.pruefung = pruefung;
-        this.kollisionen = kollisionen;
+        this.kollisionenabfrage = kollisionenabfrage;
+        kollisionen = kollisionenabfrage.apply(pruefung);
         this.aktionen = aktionen;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setOpaque(true);
@@ -145,9 +149,8 @@ public class PruefungsKarte extends JPanel {
         StringBuilder tooltip = new StringBuilder();
         tooltip.append("<html>");
         tooltip.append("Kollidierende Prüfungen: <br>");
-        for (Pruefung p : kollisionen) {
-            tooltip.append(p.getSchueler().getNachname()).append(" - ").append(p.getBeginn()).append(" - Spalte ").append(p.getPlanungsspalte()).append("<br>");
-
+        for (de.abiturplanung.model.Event e : kollisionen) {
+            tooltip.append(e.getBeschreibung()).append("<br>");
         }
         tooltip.append("</html>");
         this.setToolTipText(tooltip.toString());

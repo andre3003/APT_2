@@ -3,15 +3,14 @@ package de.abiturplanung.gui.planung;
 import de.abiturplanung.gui.dialogs.VorbereitungsraumAnlegenDialog;
 import de.abiturplanung.gui.model.VorbereitungsraumTableModel;
 import de.abiturplanung.model.*;
+import de.abiturplanung.model.Event;
 import de.abiturplanung.persistence.Datenbank;
-import de.abiturplanung.service.KollisionsprueferII;
-
+import de.abiturplanung.service.Kollisionspruefer;
 import javax.swing.*;
 import java.awt.*;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 public class MuendlichePruefungenModulPanel extends JPanel {
     private final MuendlichePruefungenPanel muendlichePruefungenPanel;
@@ -19,31 +18,31 @@ public class MuendlichePruefungenModulPanel extends JPanel {
     private JTabbedPane tabbedPane;
     private final Abitur abitur;
     private final Datenbank datenbank;
-    private KollisionsprueferII kollisionsprueferII;
+    public Kollisionspruefer kollisionspruefer;
 
     public MuendlichePruefungenModulPanel(Abitur abitur, Datenbank datenbank) {
         this.setLayout(new BorderLayout());
         this.abitur = abitur;
         this.datenbank = datenbank;
-        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank);
-        vorbereitungsraumPlanungsPanel = new VorbereitungsraumPlanungsPanel(abitur, this::vorbereitungsraumHinzufuegen, this::aufsichtAendern, this::vorbereitungsraumEntfernen);
-        kollisionsprueferII = new KollisionsprueferII(abitur);
+        kollisionspruefer = new Kollisionspruefer(abitur);
+        kollisionspruefer.findeAlleKollisionen();
+        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank, this::gibKollisionen, this::nachPlanungsaenderung);
+        vorbereitungsraumPlanungsPanel = new VorbereitungsraumPlanungsPanel(abitur, this::vorbereitungsraumHinzufuegen, this::aufsichtAendern, this::vorbereitungsraumEntfernen, this::gibKollisionen);
         tabbedPane = new JTabbedPane();
         tabbedPane.add("Prüfungsplanung", muendlichePruefungenPanel);
         tabbedPane.add("Vorbereitungsraum", vorbereitungsraumPlanungsPanel);
         this.add(tabbedPane, BorderLayout.CENTER);
         muendlichePruefungenPanel.setzeNachZeitrasterAenderung(vorbereitungsraumPlanungsPanel::ansichtAktualisieren);
-        muendlichePruefungenPanel.setzeAufsichtenKollisionenAktualisieren(this::setzeKollisionen);
-        setzeKollisionen();
     }
 
-    public void setzeKollisionen() {
-        Map<Vorbereitungsraum, Map<Integer, List<Pruefung>>> alleKollisionen = kollisionsprueferII.findeAlleKollisionen();
-        for (var eintrag : alleKollisionen.entrySet()) {
-            Vorbereitungsraum raum = eintrag.getKey();
-            Map<Integer, List<Pruefung>> kollisionen = eintrag.getValue();
-            vorbereitungsraumPlanungsPanel.setzeKollisionen(raum, kollisionen);
-        }
+    public void nachPlanungsaenderung() {
+        kollisionspruefer.findeAlleKollisionen();
+        muendlichePruefungenPanel.ansichtAktualisieren();
+        vorbereitungsraumPlanungsPanel.ansichtAktualisieren();
+    }
+
+    public List<Event> gibKollisionen(Event event) {
+        return kollisionspruefer.gibKollisionen(event);
     }
 
     public void ansichtAktualisieren() {
@@ -64,8 +63,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         try {
             datenbank.aendereAufsichtVorbereitungsraum(raum, raum.getSlotBeginn(slot), lehrer);
             raum.setAufsicht(slot, lehrer);
-            List<Pruefung> kollisionen = kollisionsprueferII.findeKollisionen(slot, raum);
-            vorbereitungsraumPlanungsPanel.aendereKollisionen(raum, kollisionen, slot);
+            nachPlanungsaenderung();
         } catch (SQLException e) {
             JOptionPane.showMessageDialog(this, "Die Aufsicht konnte nicht geändert werden.\n" + e.getMessage(), "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
         }

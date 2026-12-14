@@ -47,7 +47,7 @@ public class VorbereitungsraumTableModel extends AbstractTableModel {
     public Object getValueAt(int rowIndex, int columnIndex) {
         return switch (columnIndex) {
             case SPALTE_ZEIT -> vorbereitungsraum.getSlotBeginn(rowIndex);
-            case SPALTE_AUFSICHT -> vorbereitungsraum.getAufsicht(rowIndex);
+            case SPALTE_AUFSICHT -> vorbereitungsraum.getAufsicht(rowIndex) == null ? "": vorbereitungsraum.getAufsicht(rowIndex).getLehrerDerAufsicht();
             default -> "";
         };
     }
@@ -61,7 +61,6 @@ public class VorbereitungsraumTableModel extends AbstractTableModel {
     }
 
     public void aktualisieren() {
-
         fireTableDataChanged();
     }
 }

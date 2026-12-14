@@ -54,7 +54,7 @@ public class SchueleruebersichtPanel extends JPanel {
             String pruefer = p.getPruefer() != null ? p.getPruefer().getKuerzel() : "---";
             String schriftfuehrer = p.getSchriftfuehrer() != null ? p.getSchriftfuehrer().getKuerzel() : "---";
             String vorsitz = p.getVorsitz() != null ? p.getVorsitz().getKuerzel() : "---";
-            String tag = p.getPruefungstag() != null ? Utilities.formatiereDatumKurz(p.getPruefungstag()) : "---";
+            String tag = p.getPruefungstag() != null ? Utilities.formatiereDatumKurz(p.getPruefungstag().getDatum()) : "---";
             String beginn = p.getBeginn() != null ? p.getBeginn().toString() : "---";
             String raum = p.getRaum() != null ? p.getRaum().getBezeichnung() : "---";
 

@@ -17,7 +17,7 @@ import de.abiturplanung.model.Pruefung;
 public class PdfNiederschriftMuendlPruefung_AB4 {
 
 public static void erstelle (Document document, Abitur abitur, Pruefung pruefung) {
-    String datum = Utilities.formatiereDatum(pruefung.getPruefungstag());
+    String datum = Utilities.formatiereDatum(pruefung.getPruefungstag().getDatum());
     String name = pruefung.getSchueler().getVorname() + " " + pruefung.getSchueler().getNachname();
     String pruefer = pruefung.getPruefer().getAnrede() + " " + pruefung.getPruefer().getNachname() + ", " + pruefung.getPruefer().getAmtsbezeichnung();
     String vorsitz;

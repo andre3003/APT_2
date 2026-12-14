@@ -1,10 +1,11 @@
 package de.abiturplanung.model;
 
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
-public class Pruefung {
+public class Pruefung implements Event {
 
     private final Schueler schueler;
     private Kurs kurs;
@@ -16,7 +17,7 @@ public class Pruefung {
     private final Abiturfach abiturfach;
     private final Pruefungsform pruefungsform;
 
-    private LocalDate pruefungstag;
+    private Pruefungstag pruefungstag;
     private LocalTime beginn;
     private Raum raum;
     private Integer planungsspalte;
@@ -53,6 +54,11 @@ public class Pruefung {
 
     public Integer getPlanungsspalte() {
         return planungsspalte;
+    }
+
+    @Override
+    public boolean benoetigtSicherheitsabstand() {
+        return true;
     }
 
     public void setPlanungsspalte(Integer planungsspalte) {
@@ -103,11 +109,11 @@ public class Pruefung {
         return pruefungsform;
     }
 
-    public LocalDate getPruefungstag() {
+    public Pruefungstag getPruefungstag() {
         return pruefungstag;
     }
 
-    public void setPruefungstag(LocalDate pruefungstag) {
+    public void setPruefungstag(Pruefungstag pruefungstag) {
         this.pruefungstag = pruefungstag;
     }
 
@@ -122,6 +128,13 @@ public class Pruefung {
         return beginn.plusMinutes(30);
     }
 
+    @Override
+    public List<Lehrer> getLehrer() {
+        return Stream.of(pruefer, vorsitz, schriftfuehrer)
+                .filter(Objects::nonNull)
+                .toList();
+    }
+
     public void setBeginn(LocalTime beginn) {
         this.beginn = beginn;
     }
@@ -132,6 +145,10 @@ public class Pruefung {
 
     public void setRaum(Raum raum) {
         this.raum = raum;
+    }
+
+    public String getBeschreibung() {
+        return getSchueler().getNachname() + " - " + getBeginn() + " - Spalte " + getPlanungsspalte();
     }
 
     public boolean istTerminiert() {

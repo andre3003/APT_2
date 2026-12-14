@@ -48,7 +48,7 @@ public class KommissionenUebersichtPanel extends JPanel {
                 String pruefer = gruppe.pruefer();
                 String kommissionsbezeichnung = fach + "-" + pruefer;
                 String kurs = pruefungen.get(0).getKurs().getBezeichnung();
-                String datum = Utilities.formatiereDatumKurz(pruefungen.get(0).getPruefungstag());
+                String datum = Utilities.formatiereDatumKurz(pruefungen.get(0).getPruefungstag().getDatum());
                 String raum = pruefungen.get(0).getRaum().getBezeichnung();
                 String beginn = pruefungen.get(0).getBeginn().toString();
                 String schueler = pruefungen.get(0).getSchueler().getNachname() + ", " + pruefungen.get(0).getSchueler().getVorname();

@@ -1,10 +1,5 @@
 package de.abiturplanung.model;
-
-import de.abiturplanung.gui.planung.Hilfsmittel;
-
-import javax.swing.*;
 import java.time.Duration;
-import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,9 +11,7 @@ public class Vorbereitungsraum {
     public static final int SLOTDAUER = 30;
     private final Pruefungstag pruefungstag;
     private final Raum raum;
-    private final Map<LocalTime, Lehrer> aufsichtenMap = new HashMap<>();
-
-//    public record Aufsicht (Pruefungstag pruefungungstag, LocalTime beginn, Lehrer aufsicht, Raum raum) { }
+    private final Map<LocalTime, Aufsicht> aufsichtenMap = new HashMap<>();
 
     public Vorbereitungsraum(Pruefungstag pruefungstag, Raum raum) {
         this.pruefungstag = pruefungstag;
@@ -42,18 +35,24 @@ public class Vorbereitungsraum {
     }
 
     public void setAufsicht(int slot, Lehrer lehrer) {
-        setAufsicht(getSlotBeginn(slot), lehrer);
+        LocalTime beginn = getSlotBeginn(slot);
+        setAufsicht(beginn, lehrer);
     }
 
-    public void setAufsicht(LocalTime start, Lehrer lehrer) {
+    public void setAufsicht(LocalTime beginn, Lehrer lehrer) {
         if (lehrer == null) {
-            aufsichtenMap.remove(start);
+            aufsichtenMap.remove(beginn);
+            return;
+        }
+        Aufsicht aufsicht = aufsichtenMap.get(beginn);
+        if (aufsicht != null) {
+            aufsicht.setLehrer(lehrer);
         } else {
-            aufsichtenMap.put(start, lehrer);
+            aufsichtenMap.put(beginn, new Aufsicht(beginn, lehrer, this));
         }
     }
 
-    public Lehrer getAufsicht(int slot) {
+    public Aufsicht getAufsicht(int slot) {
         return aufsichtenMap.get(getSlotBeginn(slot));
     }
 
@@ -85,18 +84,11 @@ public class Vorbereitungsraum {
         return getBeginn().plusMinutes(slot * (long) SLOTDAUER);
     }
 
-    public int getAufsichtsSlot(LocalTime slotBeginn) {
-        int anzahlZeitslots = berechneAnzahlZeitslots(pruefungstag.getStartzeit(), pruefungstag.getEndzeit());
-        LocalTime start = pruefungstag.getStartzeit();
-        int slot = 0;
-        while(start.isBefore(slotBeginn)){
-            start.plusMinutes(SLOTDAUER);
-            slot++;
-        }
-        return slot;
-    }
-
     public LocalTime getSlotEnde(int slot) {
         return getSlotBeginn(slot).plusMinutes(SLOTDAUER);
+    }
+
+    public List<Aufsicht> gibAufsichten() {
+        return new ArrayList<>(aufsichtenMap.values());
     }
 }

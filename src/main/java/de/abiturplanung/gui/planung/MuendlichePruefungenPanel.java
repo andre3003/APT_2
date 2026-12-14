@@ -1,20 +1,22 @@
 package de.abiturplanung.gui.planung;
 
 import de.abiturplanung.model.Abitur;
+import de.abiturplanung.model.Event;
 import de.abiturplanung.persistence.Datenbank;
-
 import javax.swing.*;
 import java.awt.*;
 import java.time.LocalDate;
+import java.util.List;
+import java.util.function.Function;
 
 public class MuendlichePruefungenPanel extends JPanel {
     private final PruefungstagePanel pruefungstagePanel;
     private final PlanungsvorratPanel planungsvorratPanel;
 
-    public MuendlichePruefungenPanel(Abitur abitur, Datenbank datenbank) {
+    public MuendlichePruefungenPanel(Abitur abitur, Datenbank datenbank, Function<Event, List<Event>> kollisionsabfrage, Runnable nachPlanungsaenderung) {
         this.setLayout(new BorderLayout());
         planungsvorratPanel = new PlanungsvorratPanel(abitur);
-        pruefungstagePanel = new PruefungstagePanel(abitur, datenbank, planungsvorratPanel::ansichtAktualisieren);
+        pruefungstagePanel = new PruefungstagePanel(abitur, datenbank, planungsvorratPanel::ansichtAktualisieren, kollisionsabfrage, nachPlanungsaenderung);
         planungsvorratPanel.setNachPruefungDoppelklick(pruefungstagePanel::fokussierePruefungInMatrix);
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, planungsvorratPanel, pruefungstagePanel);
         splitPane.setOneTouchExpandable(true);
@@ -27,9 +29,9 @@ public class MuendlichePruefungenPanel extends JPanel {
         pruefungstagePanel.setzeNachZeitrasterAenderung(nachZeitrasterAenderung);
     }
 
-    public void setzeAufsichtenKollisionenAktualisieren(Runnable aufischtenKollisionenAktualisieren) {
-        pruefungstagePanel.setAufsichtenKollisionenAktualisieren(aufischtenKollisionenAktualisieren);
-    }
+//    public void setzeAufsichtenKollisionenAktualisieren(Runnable aufischtenKollisionenAktualisieren) {
+//        pruefungstagePanel.setAufsichtenKollisionenAktualisieren(aufischtenKollisionenAktualisieren);
+//    }
 
 
     public void ansichtAktualisieren() {

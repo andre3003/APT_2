@@ -14,7 +14,7 @@ public class AbiturfomulareDatenService {
         return abitur.getPruefungen().stream()
                 .filter(p -> p.getAbiturfach() == Abiturfach.AB4)
                 .filter(p -> p.getPruefungstag() != null)
-                .sorted(Comparator.comparing(Pruefung::getPruefungstag)
+                .sorted(Comparator.comparing((Pruefung pruefung) -> pruefung.getPruefungstag().getDatum())
                         .thenComparing(p -> p.getPruefer().getNachname())
                         .thenComparing(p -> p.getSchueler().getNachname())
                         .thenComparing(p -> p.getSchueler().getVorname()))

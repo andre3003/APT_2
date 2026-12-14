@@ -1,82 +1,81 @@
 package de.abiturplanung.service;
-import de.abiturplanung.model.*;
-import java.time.Duration;
+
+import de.abiturplanung.model.Abitur;
+import de.abiturplanung.model.Event;
 import java.util.*;
 
 public class Kollisionspruefer {
     private final Abitur abitur;
+    private final int  standardabstand = 60;
+    private final Map<Event, List<Event>> kollisionen = new HashMap<>();
 
     public Kollisionspruefer(Abitur abitur) {
         this.abitur = abitur;
     }
 
-    private boolean zeitlichRelevant(Pruefung a, Pruefung b) {
+    private boolean zeitlichRelevant(Event a, Event b) {
+        // Nur zeitlich eingeplante Events berücksichtigen
         if (a.getPruefungstag() == null || b.getPruefungstag() == null
-                || a.getBeginn() == null || b.getBeginn() == null) {
+                || a.getBeginn() == null || b.getBeginn() == null
+                || a.getEnde() == null || b.getEnde() == null) {
             return false;
         }
-
-        // Nur Prüfungen am selben Tag können kollidieren
+        // Nur Events am selben Tag können kollidieren
         if (!a.getPruefungstag().equals(b.getPruefungstag())) {
             return false;
         }
 
-        // Prüfungen innerhalb derselben Planungsspalte
-        // gehören organisatorisch zusammen
-        if (a.getPlanungsspalte() == b.getPlanungsspalte()) {
-            return false;
+        // Sicherheitsabstand bestimmen
+        int abstand = a.benoetigtSicherheitsabstand() || b.benoetigtSicherheitsabstand() ? standardabstand : 0;
+
+        // Prüfungen derselben Planungsspalte benötigen keinen Sicherheitsabstand
+        if (a.getPlanungsspalte() != -1 && a.getPlanungsspalte() == b.getPlanungsspalte()) {
+            abstand = 0;
         }
-        long minutenAbstand = Math.abs(Duration.between(a.getBeginn(), b.getBeginn()).toMinutes()); //Math.abs entfernt ein mögliches negatives Vorzeichen bei der Berechnung des Minutenabstandes.
-        return minutenAbstand <= 60;
+
+        // Zeitliche Überschneidung unter Berücksichtigung des Sicherheitsabstands
+        return a.getBeginn().isBefore(b.getEnde().plusMinutes(abstand))
+                && b.getBeginn().isBefore(a.getEnde().plusMinutes(abstand));
     }
 
-    public boolean pruefeKollision(Pruefung a, Pruefung b) {
+    private boolean pruefePersonalkollision(Event a, Event b) { //disjoint prüft, ob beide Listen kein gemeinsames Element haben
+        return !Collections.disjoint(a.getLehrer(), b.getLehrer());
+    }
+
+//    private boolean pruefeRaumkollision(Event a, Event b) {
+//        return a.getRaum() != null && a.getRaum().equals(b.getRaum())
+//                && a.getBeginn().isBefore(b.getEnde())
+//                && b.getBeginn().isBefore(a.getEnde());
+//    }
+
+    private boolean pruefeRaumkollision(Event a, Event b) {
+        return a.getRaum() != null && a.getRaum().equals(b.getRaum());
+    }
+
+    public boolean pruefeKollision(Event a, Event b) {
         if (!zeitlichRelevant(a, b)) {
             return false;
         }
-        return pruefePersonalkollision(a, b) || pruefeRaumKollision(a, b);
+        return pruefePersonalkollision(a, b) || pruefeRaumkollision(a, b);
     }
 
-    private boolean pruefePersonalkollision(Pruefung a, Pruefung b) {
-        Set<String> kommission = new HashSet<>();
-        if (a.getPruefer() != null) {
-            kommission.add(a.getPruefer().getKuerzel());
-        }
-        if (a.getVorsitz() != null) {
-            kommission.add(a.getVorsitz().getKuerzel());
-        }
-        if (a.getSchriftfuehrer() != null) {
-            kommission.add(a.getSchriftfuehrer().getKuerzel());
-        }
-        return (b.getPruefer() != null && kommission.contains(b.getPruefer().getKuerzel()))
-                || (b.getVorsitz() != null && kommission.contains(b.getVorsitz().getKuerzel()))
-                || (b.getSchriftfuehrer() != null && kommission.contains(b.getSchriftfuehrer().getKuerzel()));
-    }
-
-    private boolean pruefeRaumKollision(Pruefung a, Pruefung b) {
-        return a.getRaum() != null && b.getRaum() != null && a.getRaum().getBezeichnung().equals(b.getRaum().getBezeichnung());
-    }
-
-    public List<Pruefung> findeKollisionen(Pruefung pruefung) {
-        ArrayList<Pruefung> result = new ArrayList<>();
-        List<Pruefung> pruefungen = abitur.getPruefungen();
-
-        for (Pruefung p : pruefungen) {
-            if (p != pruefung && pruefeKollision(pruefung, p)) {
-                result.add(p);
-            }
-        }
+    public List<Event> gibKollisionen(Event event) {
+        List<Event> result = kollisionen.getOrDefault(event, Collections.emptyList());
         return result;
     }
 
-    public Map <Pruefung, List<Pruefung>> findeAlleKollisionen() {
-        Map<Pruefung, List<Pruefung>> result = new HashMap<>();
-        for (Pruefung pruefung : abitur.getPruefungen()) {
-            List<Pruefung> kollisionen = findeKollisionen(pruefung);
-            if (!kollisionen.isEmpty()) {
-                result.put(pruefung, kollisionen);
+    public void findeAlleKollisionen() {
+        kollisionen.clear();
+        List<Event> events = abitur.gibAlleEvents();
+        for (int i = 0; i < events.size(); i++) {
+            Event a = events.get(i);
+            for (int j = i + 1; j < events.size(); j++) {
+                Event b = events.get(j);
+                if (pruefeKollision(a, b)) {
+                    kollisionen.computeIfAbsent(a, e -> new ArrayList<>()).add(b);
+                    kollisionen.computeIfAbsent(b, e -> new ArrayList<>()).add(a);
+                }
             }
         }
-        return result;
     }
 }

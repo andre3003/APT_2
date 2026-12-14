@@ -2,11 +2,11 @@ package de.abiturplanung.gui.planung;
 
 import de.abiturplanung.gui.dialogs.PruefungstagDatumDialog;
 import de.abiturplanung.model.Abitur;
+import de.abiturplanung.model.Event;
 import de.abiturplanung.model.Pruefung;
 import de.abiturplanung.model.Pruefungstag;
 import de.abiturplanung.model.Vorbereitungsraum;
 import de.abiturplanung.persistence.Datenbank;
-import de.abiturplanung.service.Kollisionspruefer;
 import de.config.AppEinstellungen;
 
 import javax.swing.*;
@@ -17,33 +17,34 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.time.LocalTime;
+import java.util.function.Function;
 
 public class PruefungstagePanel extends JPanel implements PruefungsKartenAktionen {
     private JTabbedPane tabbedPane = new JTabbedPane();
     private List<PlanungsMatrixPanel> matrixPanels = new ArrayList<>();
     private Abitur abitur;
     private Datenbank datenbank;
-    private Kollisionspruefer kollisionspruefer;
     private Pruefung kopiertePruefung;
     private final Runnable planungsvorratAnsichtAktualisieren;
-    private Runnable aufsichtenKollisionenAktualisieren;
+    private Function<Event, List<Event>> kollisionsabfrage;
+    private Runnable nachPlanungsaenderung;
 
-    public PruefungstagePanel(Abitur abitur, Datenbank datenbank, Runnable planungsvorratAktualisieren) {
+    public PruefungstagePanel(Abitur abitur, Datenbank datenbank, Runnable planungsvorratAktualisieren, Function<Event, List<Event>> kollisionsabfrage, Runnable nachPlanungsaenderung) {
         this.abitur = abitur;
         this.datenbank = datenbank;
         this.planungsvorratAnsichtAktualisieren = planungsvorratAktualisieren;
-        this.kollisionspruefer = new Kollisionspruefer(abitur);
+        this.kollisionsabfrage = kollisionsabfrage;
+        this.nachPlanungsaenderung = nachPlanungsaenderung;
         setLayout(new BorderLayout());
         add(tabbedPane, BorderLayout.CENTER);
         tabbedPane.addChangeListener(this::selektionenAufheben);
         ansichtAktualisieren();
     }
-
-    public void setAufsichtenKollisionenAktualisieren(Runnable aufsichtenKollisionenAktualisieren) {
-        this.aufsichtenKollisionenAktualisieren = aufsichtenKollisionenAktualisieren;
-    }
+//
+//    public void setAufsichtenKollisionenAktualisieren(Runnable aufsichtenKollisionenAktualisieren) {
+//        this.aufsichtenKollisionenAktualisieren = aufsichtenKollisionenAktualisieren;
+//    }
 
     private void selektionenAufheben(ChangeEvent e) {
         for (PlanungsMatrixPanel matrixPanel : matrixPanels) {
@@ -82,17 +83,11 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         try {
             datenbank.aktualisierePruefungsplanung(pruefung);
         } catch (SQLException e) {
-            JOptionPane.showMessageDialog(this, "Die Änderungen konnten nicht gespeichert werden.\nStarten Sie die Anwendung neu.", "Datenbankfehler",
-                    JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Die Änderungen konnten nicht gespeichert werden.\nStarten Sie die Anwendung neu!", "Datenbankfehler",JOptionPane.ERROR_MESSAGE);
+            e.printStackTrace();
             return;
         }
-        Map<Pruefung, List<Pruefung>> aktuelleKollisionen = kollisionspruefer.findeAlleKollisionen();
-        for (PlanungsMatrixPanel panel : matrixPanels) {
-            panel.setKollisionen(aktuelleKollisionen);
-            panel.ansichtAktualisieren();
-        }
-        planungsvorratAnsichtAktualisieren.run();
-        aufsichtenKollisionenAktualisieren.run();
+        nachPlanungsaenderung.run();
     }
 
     public void pruefungstagHinzufuegen(LocalDate datum) {
@@ -278,12 +273,6 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         try {
             datenbank.aktualisierePruefungstagDatum(altesDatum, neuesDatum);
             abitur.aenderePruefungstag(pruefungstag, neuesDatum);
-
-            for (Pruefung pruefung : abitur.getPruefungen()) {
-                if (altesDatum.equals(pruefung.getPruefungstag())) {
-                    pruefung.setPruefungstag(neuesDatum);
-                }
-            }
             planungsvorratAnsichtAktualisieren.run();
             ansichtAktualisieren();
             int neuerIndex = abitur.getPruefungstage().indexOf(pruefungstag);
@@ -316,15 +305,13 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         tabbedPane.removeAll();
         matrixPanels.clear();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-        Map<Pruefung, List<Pruefung>> alleKollisionen = kollisionspruefer.findeAlleKollisionen();
         for (Pruefungstag pruefungstag : abitur.getPruefungstage()) {
-            PlanungsMatrixPanel matrixPanel = new PlanungsMatrixPanel(abitur, pruefungstag);
+            PlanungsMatrixPanel matrixPanel = new PlanungsMatrixPanel(abitur, pruefungstag, kollisionsabfrage);
             matrixPanel.setzNachSpalteHinzufuegen(this::planungsspalteHinzufuegen);
             matrixPanel.setzeNachSpalteEntfernen(this::planungsspalteEntfernen);
             matrixPanel.setzeNachStartzeitAenderung(this::aendereStartzeit);
             matrixPanel.setzeNachEndzeitAenderung(this::aendereEndzeit);
             matrixPanels.add(matrixPanel);
-            matrixPanel.setKollisionen(alleKollisionen);
             matrixPanel.setzePruefungskartenAktionen(this);
             matrixPanel.ansichtAktualisieren();
             tabbedPane.addTab(pruefungstag.getDatum().format(formatter), matrixPanel);

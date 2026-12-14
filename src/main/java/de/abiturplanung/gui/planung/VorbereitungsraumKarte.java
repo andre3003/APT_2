@@ -2,20 +2,17 @@ package de.abiturplanung.gui.planung;
 
 import de.abiturplanung.Utilities;
 import de.abiturplanung.gui.model.VorbereitungsraumTableModel;
-import de.abiturplanung.model.Abitur;
-import de.abiturplanung.model.Lehrer;
-import de.abiturplanung.model.Pruefung;
-import de.abiturplanung.model.Vorbereitungsraum;
+import de.abiturplanung.model.*;
+import de.abiturplanung.model.Event;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
 import java.awt.event.ActionEvent;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Collections;
 import java.util.function.Consumer;
 import java.util.List;
+import java.util.function.Function;
 
 public class VorbereitungsraumKarte extends JPanel {
     private JTable tabelle;
@@ -23,15 +20,16 @@ public class VorbereitungsraumKarte extends JPanel {
     private Vorbereitungsraum vorbereitungsraum;
     private final Abitur abitur;
     private final Consumer<Vorbereitungsraum> vorbereitungsraumEnfernenConsumer;
-    private Map<Integer, List<Pruefung>> kollisionen = new HashMap<>();
+    private final Function<Event, List<Event>> kollisionenAbfragen;
 
 
     public VorbereitungsraumKarte(Vorbereitungsraum vorbereitungsraum, Abitur abitur, Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer,
-                                  Consumer<Vorbereitungsraum> vorbereitungsraumEnfernenConsumer) {
+                                  Consumer<Vorbereitungsraum> vorbereitungsraumEnfernenConsumer, Function<Event, List<Event>> kollisionenAbfragen) {
         this.vorbereitungsraum = vorbereitungsraum;
         this.model = new VorbereitungsraumTableModel(vorbereitungsraum);
         model.setAufsichtAenderungConsumer(aufsichtAenderungConsumer);
         this.vorbereitungsraumEnfernenConsumer = vorbereitungsraumEnfernenConsumer;
+        this.kollisionenAbfragen = kollisionenAbfragen;
         this.abitur = abitur;
         setLayout(new BorderLayout(5, 10));
         setBorder(BorderFactory.createCompoundBorder(BorderFactory.createLineBorder(Color.GRAY), BorderFactory.createEmptyBorder(10, 12, 10, 12)));
@@ -71,6 +69,7 @@ public class VorbereitungsraumKarte extends JPanel {
         setAlignmentY(Component.TOP_ALIGNMENT);
         revalidate();
         repaint();
+        tabelle.repaint();
     }
 
     private void vorbereitungsraumLoeschenAction(ActionEvent event) {
@@ -81,58 +80,49 @@ public class VorbereitungsraumKarte extends JPanel {
         }
     }
 
-    public void setzeKollisionen(Map<Integer, List<Pruefung>> kollisionen) {
-        this.kollisionen = kollisionen;
+    public void ansichtAktualisieren() {
+        model.aktualisieren();
         tabelle.repaint();
     }
 
-//    public void aendereKollisionen(Map<Integer, List<Pruefung>> kollisionen, int slot) {
-//        if (kollisionen.isEmpty()) {
-//            this.kollisionen.remove(slot);
-//            return;
-//        }
-//        for (var eintrag : kollisionen.entrySet()) {
-//            int key = eintrag.getKey();
-//            if (this.kollisionen.containsKey(key)) {
-//                this.kollisionen.replace(key, eintrag.getValue());
-//                return;
+//    DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
+//        @Override
+//        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+//            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+//            List<Event> kollisionen = kollisionenAbfragen.apply(vorbereitungsraum.getAufsicht(row));
+//            if (column == 1 && !kollisionen.isEmpty()) {
+//                c.setBackground(Color.RED);
+//            } else {
+//                c.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
 //            }
-//            this.kollisionen.put(eintrag.getKey(), eintrag.getValue());
+//            return c;
 //        }
-//    }
-
-    public void aendereKollisionen(int slot, List<Pruefung> kollisionen) {
-        if (kollisionen.isEmpty()) {
-            this.kollisionen.remove(slot);
-            return;
-        }
-            if (this.kollisionen.containsKey(slot)) {
-                this.kollisionen.replace(slot, kollisionen);
-                return;
-            }
-            this.kollisionen.put(slot, kollisionen);
-        }
-
-
-    public void ansichtAktualisieren() {
-        model.aktualisieren();
-    }
+//    };
 
     DefaultTableCellRenderer renderer = new DefaultTableCellRenderer() {
         @Override
         public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
-            Component c = super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
-            if (kollisionen.containsKey(row)) {
-                c.setBackground(Color.RED);
-            } else {
-                c.setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+
+            Aufsicht aufsicht = vorbereitungsraum.getAufsicht(row);
+            List<Event> kollisionen = aufsicht == null ? Collections.emptyList() : kollisionenAbfragen.apply(aufsicht);
+
+            setBackground(isSelected ? table.getSelectionBackground() : table.getBackground());
+            setToolTipText(null);
+
+            if (column == 1 && !kollisionen.isEmpty()) {
+                setBackground(Color.RED);
+                StringBuilder tooltip = new StringBuilder("<html>Kollisionen:<br>");
+                for (Event event : kollisionen) {
+                    tooltip.append(event.getBeschreibung()).append("<br>");
+                }
+                setToolTipText(tooltip.append("</html>").toString());
             }
-            return c;
+            return this;
         }
     };
 
     public Vorbereitungsraum gibVorbereitungsraum() {
         return vorbereitungsraum;
     }
-
 }

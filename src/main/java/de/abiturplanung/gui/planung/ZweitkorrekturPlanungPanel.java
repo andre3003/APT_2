@@ -3,7 +3,6 @@ package de.abiturplanung.gui.planung;
 import de.abiturplanung.gui.model.ZweitkorrekturTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Lehrer;
-
 import javax.swing.*;
 import java.awt.*;
 import java.util.function.Consumer;

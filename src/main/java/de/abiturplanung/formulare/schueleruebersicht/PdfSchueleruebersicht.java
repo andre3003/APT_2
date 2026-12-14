@@ -63,7 +63,7 @@ public class PdfSchueleruebersicht {
         }
 
         for (Pruefung p : abitur.gibPruefungenAB4Sortiert()) {
-            String tag = p.getPruefungstag() == null ? "---" : Utilities.formatiereDatumKurz(p.getPruefungstag());
+            String tag = p.getPruefungstag() == null ? "---" : Utilities.formatiereDatumKurz(p.getPruefungstag().getDatum());
             String beginn = p.getBeginn() == null ? "---" : p.getBeginn().toString();
 
             Object[] zeile = {

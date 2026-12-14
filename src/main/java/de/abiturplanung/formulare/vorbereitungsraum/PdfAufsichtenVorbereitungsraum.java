@@ -84,7 +84,7 @@ public class PdfAufsichtenVorbereitungsraum {
         for (int i = 0; i < anzahlZeitslots; i++) {
             int slot = i - versatz;
             if (slot >= 0 && slot < vorbereitungsraum.getAnzahlZeitslots()) {
-                Lehrer lehrer = vorbereitungsraum.getAufsicht(slot);
+                Lehrer lehrer = vorbereitungsraum.getAufsicht(slot).getLehrerDerAufsicht();
                 String aufsicht = lehrer == null ? "" : lehrer.getKuerzel();
                 datenTabelle.addCell(erzeugeDatenzelle(vorbereitungsraum.getSlotBeginn(slot).toString()));
                 datenTabelle.addCell(erzeugeDatenzelle(aufsicht));

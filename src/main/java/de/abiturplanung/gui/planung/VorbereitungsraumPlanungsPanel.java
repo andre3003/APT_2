@@ -5,17 +5,16 @@ import de.abiturplanung.formulare.vorbereitungsraum.PdfAufsichtenVorbereitungsra
 import de.abiturplanung.gui.dialogs.VorbereitungsraumAnlegenDialog;
 import de.abiturplanung.gui.model.VorbereitungsraumTableModel;
 import de.abiturplanung.model.Abitur;
-import de.abiturplanung.model.Pruefung;
+import de.abiturplanung.model.Event;
 import de.abiturplanung.model.Pruefungstag;
 import de.abiturplanung.model.Vorbereitungsraum;
-
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class VorbereitungsraumPlanungsPanel extends JPanel {
     private final Abitur abitur;
@@ -24,15 +23,16 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
     private final Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer;
     private final Consumer<Vorbereitungsraum> vorbereitungsraumEntfernenConsumer;
     private List<VorbereitungsraumKarte> raumkarten = new ArrayList<>();
-
+    private final Function<Event, List<Event>> kollisionenAbfragen;
 
     public VorbereitungsraumPlanungsPanel(Abitur abitur, Consumer<VorbereitungsraumAnlegenDialog.Eingabe> eingabeConsumer,
-                                          Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer, Consumer<Vorbereitungsraum> vorbereitungsraumEntfernenConsumer) {
+                                          Consumer<VorbereitungsraumTableModel.AufsichtAenderung> aufsichtAenderungConsumer, Consumer<Vorbereitungsraum> vorbereitungsraumEntfernenConsumer, Function<Event, List<Event>> kollisionenAbfragen) {
         this.abitur = abitur;
         this.setLayout(new BorderLayout());
         this.eingabeConsumer = eingabeConsumer;
         this.aufsichtAenderungConsumer = aufsichtAenderungConsumer;
         this.vorbereitungsraumEntfernenConsumer = vorbereitungsraumEntfernenConsumer;
+        this.kollisionenAbfragen = kollisionenAbfragen;
         JPanel control = new JPanel(new FlowLayout());
         JButton btHinzufuegen = new JButton("Vorbereitungsraum hinzufügen");
         btHinzufuegen.addActionListener(this::btHinzufuegenAction);
@@ -53,9 +53,9 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
     private void btPdfAction(ActionEvent event) {
         List<Vorbereitungsraum> vorbereitungsraeume = new ArrayList<>();
         for (Pruefungstag pt : abitur.getPruefungstage()) {
-                vorbereitungsraeume.addAll(pt.gibVorbereitungsraeume());
+            vorbereitungsraeume.addAll(pt.gibVorbereitungsraeume());
         }
-        PdfErsteller.erstelle(this, "Aufsichtsplan Vorbereitungsräume", true, datei -> PdfAufsichtenVorbereitungsraum.erstelle(abitur, vorbereitungsraeume, datei) );
+        PdfErsteller.erstelle(this, "Aufsichtsplan Vorbereitungsräume", true, datei -> PdfAufsichtenVorbereitungsraum.erstelle(abitur, vorbereitungsraeume, datei));
     }
 
     private void btHinzufuegenAction(ActionEvent event) {
@@ -66,28 +66,12 @@ public class VorbereitungsraumPlanungsPanel extends JPanel {
         }
     }
 
-    public void setzeKollisionen(Vorbereitungsraum raum, Map<Integer, List<Pruefung>> kollisionen) {
-        for (VorbereitungsraumKarte karte : raumkarten) {
-            if (karte.gibVorbereitungsraum().equals(raum)) {
-                karte.setzeKollisionen(kollisionen);
-            }
-        }
-    }
-
-    public void aendereKollisionen(Vorbereitungsraum raum,  List<Pruefung> kollisionen, int slot){
-        for (VorbereitungsraumKarte karte : raumkarten) {
-            if (karte.gibVorbereitungsraum().equals(raum)) {
-                karte.aendereKollisionen(slot, kollisionen);
-            }
-        }
-    }
-
     public void ansichtAktualisieren() {
         kartenPanel.removeAll();
         raumkarten.clear();
         for (Pruefungstag pt : abitur.getPruefungstage()) {
             for (Vorbereitungsraum vorbereitungsraum : pt.gibVorbereitungsraeume()) {
-                VorbereitungsraumKarte karte = new VorbereitungsraumKarte(vorbereitungsraum, abitur, aufsichtAenderungConsumer, vorbereitungsraumEntfernenConsumer);
+                VorbereitungsraumKarte karte = new VorbereitungsraumKarte(vorbereitungsraum, abitur, aufsichtAenderungConsumer, vorbereitungsraumEntfernenConsumer, kollisionenAbfragen);
                 raumkarten.add(karte);
                 kartenPanel.add(karte);
                 kartenPanel.add(Box.createHorizontalStrut(10));

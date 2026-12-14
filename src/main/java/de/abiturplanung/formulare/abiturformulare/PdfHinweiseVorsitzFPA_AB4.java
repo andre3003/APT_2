@@ -23,7 +23,7 @@ public class PdfHinweiseVorsitzFPA_AB4 {
     public static Document erstelle(Document document, Abitur abitur, KommissionsGruppe gruppe) {
         String fach = gruppe.pruefungen().get(0).getKurs().getFach().getBezeichnung();
         String kurs = gruppe.pruefungen().get(0).getKurs().getBezeichnung();
-        String datum = Utilities.formatiereDatum(gruppe.pruefungen().get(0).getPruefungstag());
+        String datum = Utilities.formatiereDatum(gruppe.pruefungen().get(0).getPruefungstag().getDatum());
         String vorsitz = gruppe.pruefungen().get(0).getVorsitz().getNachname();
         String pruefer = gruppe.pruefungen().get(0).getPruefer().getNachname();
         String protokoll = gruppe.pruefungen().get(0).getSchriftfuehrer().getNachname();

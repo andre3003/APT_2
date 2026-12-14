@@ -246,6 +246,15 @@ public class Abitur {
         return null;
     }
 
+    public Pruefungstag findePruefungstagUeberDatum(LocalDate datum) {
+        for (Pruefungstag pt : pruefungstage) {
+            if (pt.getDatum().equals(datum)) {
+                return pt;
+            }
+        }
+        return null;
+    }
+
     public Raum findeRaum(String bezeichnung) {
         for (Raum raum : raeume) {
             if (raum.getBezeichnung().equalsIgnoreCase(bezeichnung)) {
@@ -277,26 +286,17 @@ public class Abitur {
     }
 
     public void sortiereLehrer() {
-        lehrer.sort(Comparator
-                .comparing(Lehrer::getNachname, String.CASE_INSENSITIVE_ORDER)
-                .thenComparing(Lehrer::getVorname, String.CASE_INSENSITIVE_ORDER));
+        lehrer.sort(Comparator.comparing(Lehrer::getNachname, String.CASE_INSENSITIVE_ORDER).thenComparing(Lehrer::getVorname, String.CASE_INSENSITIVE_ORDER));
     }
 
     public void sortiereRaeume() {
         raeume.sort(Comparator.comparing(Raum::getBezeichnung, String.CASE_INSENSITIVE_ORDER));
     }
 
-    public record LehrerVerwendungen(
-            List<Kurs> kurse,
-            int alsPruefer,
-            int alsVorsitzender,
-            int alsSchriftfuehrer) {
+    public record LehrerVerwendungen(List<Kurs> kurse, int alsPruefer, int alsVorsitzender, int alsSchriftfuehrer) {
 
         public boolean istLeer() {
-            return kurse.isEmpty()
-                    && alsPruefer == 0
-                    && alsVorsitzender == 0
-                    && alsSchriftfuehrer == 0;
+            return kurse.isEmpty() && alsPruefer == 0 && alsVorsitzender == 0 && alsSchriftfuehrer == 0;
         }
     }
 
@@ -327,11 +327,7 @@ public class Abitur {
                 alsSchriftfuehrer++;
             }
         }
-        return new LehrerVerwendungen(
-                verwendeteKurse,
-                alsPruefer,
-                alsVorsitzender,
-                alsSchriftfuehrer);
+        return new LehrerVerwendungen(verwendeteKurse, alsPruefer, alsVorsitzender, alsSchriftfuehrer);
     }
 
     public void setzeAnzahlAbiturientenProKurs() {
@@ -382,6 +378,23 @@ public class Abitur {
                 klausur.setAbikurse(result);
             }
         }
+    }
+
+    public List<Aufsicht> gibAlleAufsichten() {
+        List<Aufsicht> alleAufsichten = new ArrayList<>();
+        for (Pruefungstag pt : pruefungstage) {
+            for (Vorbereitungsraum raum : pt.gibVorbereitungsraeume()) {
+                alleAufsichten.addAll(raum.gibAufsichten());
+            }
+        }
+        return alleAufsichten;
+    }
+
+    public List<Event> gibAlleEvents() {
+        List<Event> alleEvents = new ArrayList<>();
+        alleEvents.addAll(gibPruefungenAB4Sortiert());
+        alleEvents.addAll(gibAlleAufsichten());
+       return alleEvents;
     }
 
     public de.config.Schuldaten getSchuldaten() {

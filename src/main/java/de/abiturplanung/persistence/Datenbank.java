@@ -288,11 +288,9 @@ public class Datenbank {
             statement.setNull(index, Types.INTEGER);
             return;
         }
-
         String sql = "SELECT pruefungstag_id FROM pruefungstag WHERE datum = ?";
-
         try (PreparedStatement select = connection.prepareStatement(sql)) {
-            select.setString(1, pruefung.getPruefungstag().toString());
+            select.setString(1, pruefung.getPruefungstag().getDatum().toString());
 
             try (ResultSet resultSet = select.executeQuery()) {
                 if (!resultSet.next()) {
@@ -780,7 +778,7 @@ public class Datenbank {
                         throw new SQLException("Prüfungstag für Prüfungsplanung nicht gefunden: " + pruefungstagId);
                     }
 
-                    pruefung.setPruefungstag(pruefungstag.getDatum());
+                    pruefung.setPruefungstag(pruefungstag);
                 }
 
                 String beginnText = resultSet.getString("beginn");
@@ -931,8 +929,7 @@ public class Datenbank {
     private void ladeAufsichtenVorbereitungsraum(Connection connection, Abitur abitur) throws SQLException {
         String sql = "SELECT raum_id, start, lehrer, pruefungstag_id FROM aufsicht INNER JOIN vorbereitungsraum ON aufsicht.raum_id = vorbereitungsraum.id";
 
-        try (Statement statement = connection.createStatement()) {
-            ResultSet rs = statement.executeQuery(sql);
+        try (Statement statement = connection.createStatement();  ResultSet rs = statement.executeQuery(sql)) {
             while (rs.next()) {
                 Pruefungstag pt = abitur.findePruefungstagMitId(rs.getLong("pruefungstag_id"));
                 if (pt == null) throw new SQLException("Prüfungstag für Aufsicht nicht gefunden.");
@@ -1050,11 +1047,9 @@ public class Datenbank {
         if (pruefung.getPruefungId() == null) {
             throw new IllegalStateException("Prüfung wurde noch nicht in der Datenbank gespeichert.");
         }
-
         String sql = """
                 UPDATE pruefungsplanung SET pruefungstag_id = ?, beginn = ?, planungsspalte = ?, raum_bezeichnung = ?, pruefer_kuerzel = ?, schriftfuehrer_kuerzel = ?, vorsitz_kuerzel = ? WHERE pruefung_id = ?
                 """;
-
         try (Connection connection = getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
             setPruefungstagId(statement, 1, connection, pruefung);
             setLocalTime(statement, 2, pruefung.getBeginn());
@@ -1064,7 +1059,6 @@ public class Datenbank {
             setLehrer(statement, 6, pruefung.getSchriftfuehrer());
             setLehrer(statement, 7, pruefung.getVorsitz());
             statement.setLong(8, pruefung.getPruefungId());
-
             statement.executeUpdate();
         }
     }

@@ -1,6 +1,7 @@
 package de.abiturplanung.gui.planung;
 
 import de.abiturplanung.model.Abitur;
+import de.abiturplanung.model.Event;
 import de.abiturplanung.model.Pruefung;
 import de.abiturplanung.model.Pruefungstag;
 
@@ -16,6 +17,7 @@ import java.util.*;
 import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class PlanungsMatrixPanel extends JPanel {
     private static final DateTimeFormatter ZEIT_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
@@ -25,21 +27,21 @@ public class PlanungsMatrixPanel extends JPanel {
     private final JPanel matrixPanel = new JPanel();
     private JScrollPane scrollPane;
     private PruefungsKartenAktionen aktionen;
-    private Map<Pruefung, List<Pruefung>> alleKollisionen = Map.of();
     private final Map<Pruefung, PruefungsKarte> pruefungskarten = new HashMap<>();
     private PruefungsKarte selektierteKarte;
     private Consumer<Pruefungstag> nachSpalteHinzufuegen;
     private Consumer<Pruefungstag> nachSpalteEntfernen;
     private BiConsumer<Pruefungstag, LocalTime> nachStartzeitAenderung;
     private BiConsumer<Pruefungstag, LocalTime> nachEndzeitAenderung;
+    private Function<Event, List<Event>> kollisionsabfrage;
 
 
-    public PlanungsMatrixPanel(Abitur abitur, Pruefungstag pruefungstag) {
+    public PlanungsMatrixPanel(Abitur abitur, Pruefungstag pruefungstag, Function<Event, List<Event>> kollisionsabfrage) {
         this.abitur = abitur;
         this.pruefungstag = pruefungstag;
+        this.kollisionsabfrage = kollisionsabfrage;
         int zeilen = (int) (Duration.between(pruefungstag.getStartzeit(), pruefungstag.getEndzeit()).toMinutes() / 30) + 1;
         slots = new JPanel[zeilen][pruefungstag.getAnzahlPlanungsspalten()];
-//        slots = new JPanel[21][pruefungstag.getAnzahlPlanungsspalten()];
         setLayout(new BorderLayout());
         scrollPane = new JScrollPane(matrixPanel);
         add(scrollPane, BorderLayout.CENTER);
@@ -106,7 +108,7 @@ public class PlanungsMatrixPanel extends JPanel {
                         }
                         try {
                             Pruefung pruefung = (Pruefung) support.getTransferable().getTransferData(PruefungTransferable.PRUEFUNG_FLAVOR);
-                            pruefung.setPruefungstag(pruefungstag.getDatum());
+                            pruefung.setPruefungstag(abitur.findePruefungstagUeberDatum(pruefungstag.getDatum()));
                             pruefung.setBeginn(slotZeit);
                             pruefung.setPlanungsspalte(slotSpalte);
                             aktionen.nachBearbeitung(pruefung);
@@ -250,7 +252,7 @@ public class PlanungsMatrixPanel extends JPanel {
     private void zeigeGeplantePruefungen() {
         List<Pruefung> pruefungen = new ArrayList<>();
         for (Pruefung pruefung : abitur.getPruefungen()) {
-            if (pruefungstag.getDatum().equals(pruefung.getPruefungstag()) && pruefung.getBeginn() != null) {
+            if (pruefungstag.equals(pruefung.getPruefungstag()) && pruefung.getBeginn() != null) {
                 pruefungen.add(pruefung);
             }
         }
@@ -267,14 +269,12 @@ public class PlanungsMatrixPanel extends JPanel {
             }
             if (spalte > 0) {
                 JPanel slot = slots[zeile - 1][spalte - 1];
-                List<Pruefung> kollisionen = alleKollisionen.getOrDefault(pruefung, List.of()); //Liefert die Liste der Kollisionen der Prüfung dieser Karte; getOrDefault sorgt dafür, dass wir im Falle von null (Prüfung nicht in der Map) eine leere Liste bekommen und nicht null
-                PruefungsKarte karte = new PruefungsKarte(abitur, pruefung, aktionen, kollisionen);
+                PruefungsKarte karte = new PruefungsKarte(abitur, pruefung, aktionen, kollisionsabfrage);
                 pruefungskarten.put(pruefung, karte);
                 slot.add(karte, BorderLayout.CENTER);
             }
         }
     }
-
 
     private int findeFreieSpalte(int zeile) {
         int spalten = pruefungstag.getAnzahlPlanungsspalten();
@@ -300,11 +300,6 @@ public class PlanungsMatrixPanel extends JPanel {
         }
 
         return minuten / 30 + 1;
-    }
-
-
-    public void setKollisionen(Map<Pruefung, List<Pruefung>> alleKollisionen) {
-        this.alleKollisionen = alleKollisionen;
     }
 
     public void fokussierePruefung(Pruefung pruefung) {
