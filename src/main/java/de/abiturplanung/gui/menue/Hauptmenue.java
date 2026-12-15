@@ -98,16 +98,18 @@ public class Hauptmenue {
         module.add(schriftlichePruefungen);
         module.addSeparator();
 
+        JMenuItem formularItem = new JMenuItem("Formulare");
+        formularItem.addActionListener(e -> aktionen.zeigeFormularmodul());
+        module.add(formularItem);
+        module.addSeparator();
+
         JMenuItem stammdaten = new JMenuItem("Stammdaten");
         stammdaten.addActionListener(e -> aktionen.zeigeStammdaten());
         module.add(stammdaten);
         menueleiste.add(module);
 
-        JMenu formularMenue = new JMenu("Formulare");
-        JMenuItem formularItem = new JMenuItem("Formulare");
-        formularItem.addActionListener(e -> aktionen.zeigeFormularmodul());
-        formularMenue.add(formularItem);
-        menueleiste.add(formularMenue);
+//        JMenu formularMenue = new JMenu("Formulare");
+
 
 
 

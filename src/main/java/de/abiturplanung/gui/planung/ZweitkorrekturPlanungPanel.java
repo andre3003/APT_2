@@ -17,6 +17,7 @@ public class ZweitkorrekturPlanungPanel extends JPanel {
         this.abitur = abitur;
         model = new ZweitkorrekturTableModel(abitur, aktualisiereZweitkorrektur);
         tabelle = new JTable(model);
+        tabelle.setAutoCreateRowSorter(true);
         JScrollPane scrollPane = new JScrollPane(tabelle);
         this.add(scrollPane, BorderLayout.CENTER);
         setzeCellEditoren();
