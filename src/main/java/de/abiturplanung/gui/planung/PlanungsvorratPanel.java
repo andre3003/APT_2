@@ -15,6 +15,7 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 
@@ -29,15 +30,17 @@ public class PlanungsvorratPanel extends JPanel {
     private JComboBox<String> cmbPruefer;
     private JCheckBox chkVollstaendigeAusblenden;
     private Consumer<Pruefung> nachPruefungDoppelklick;
+    BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung;
 
-    public PlanungsvorratPanel(Abitur abitur) {
+    public PlanungsvorratPanel(Abitur abitur, BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung) {
         this.abitur = abitur;
+        this.nachPruefungsfolgeAenderung = nachPruefungsfolgeAenderung;
         initGui();
     }
 
     public void initGui() {
         this.setLayout(new BorderLayout(0, 0));
-        tableModel = new PruefungsTableModel(abitur.getPruefungen());
+        tableModel = new PruefungsTableModel(abitur.getPruefungen(), nachPruefungsfolgeAenderung);
         JTable pruefungstabelle = erstellePruefungenTabelle();
         pruefungstabelle.addMouseListener(new MouseAdapter() {
             @Override

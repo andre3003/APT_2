@@ -7,6 +7,7 @@ import javax.swing.table.AbstractTableModel;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.BiConsumer;
 
 public class PruefungsTableModel extends AbstractTableModel {
 
@@ -18,8 +19,10 @@ public class PruefungsTableModel extends AbstractTableModel {
     public static final int SPALTE_STATUS = 5;
     private static final String[] SPALTENNAMEN = {"Schüler", "Fach", "Kurs", "Prüfer", "Folge", "Status"};
     private final List<Pruefung> pruefungen = new ArrayList<>();
+    private final BiConsumer<Pruefung, String> nachPreufungsfolgeAenderung;
 
-    public PruefungsTableModel(List<Pruefung> allePruefungen) {
+    public PruefungsTableModel(List<Pruefung> allePruefungen, BiConsumer<Pruefung, String> nachPreufungsfolgeAenderung) {
+        this.nachPreufungsfolgeAenderung = nachPreufungsfolgeAenderung;
         pruefungenEinlesen(allePruefungen);
     }
 
@@ -37,6 +40,11 @@ public class PruefungsTableModel extends AbstractTableModel {
     public void aktualisieren(List<Pruefung> allePruefungen) {
         pruefungenEinlesen(allePruefungen);
         fireTableDataChanged();
+    }
+
+    @Override
+    public boolean isCellEditable(int row, int col) {
+        return col == SPALTE_FOLGE;
     }
 
     @Override
@@ -67,6 +75,14 @@ public class PruefungsTableModel extends AbstractTableModel {
             case SPALTE_STATUS -> pruefung.istVollstaendigGeplant() ? "vollständig" : "unvollständig";
             default -> "";
         };
+    }
+
+    @Override
+    public void setValueAt(Object value, int rowIndex, int columnIndex) {
+        Pruefung pruefung = pruefungen.get(rowIndex);
+        if (columnIndex == SPALTE_FOLGE) {
+            nachPreufungsfolgeAenderung.accept(pruefung, (String) value);
+        }
     }
 
     public Pruefung getPruefung(int modelRow) {

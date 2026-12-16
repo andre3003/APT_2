@@ -1877,7 +1877,7 @@ public class Datenbank {
         }
     }
 
-    public void aktualisierePruefungsfolge(Pruefung pruefung) {
+    public void aktualisierePruefungsfolge(Pruefung pruefung) throws SQLException {
         String sql = """
                 UPDATE pruefung SET pruefungsfolge = ? WHERE pruefung_id = ?
                 """;
@@ -1885,8 +1885,6 @@ public class Datenbank {
             statement.setString(1, pruefung.getPruefungsFolge());
             statement.setLong(2, pruefung.getPruefungId());
             statement.executeUpdate();
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
         }
     }
 

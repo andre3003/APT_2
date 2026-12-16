@@ -41,10 +41,6 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         tabbedPane.addChangeListener(this::selektionenAufheben);
         ansichtAktualisieren();
     }
-//
-//    public void setAufsichtenKollisionenAktualisieren(Runnable aufsichtenKollisionenAktualisieren) {
-//        this.aufsichtenKollisionenAktualisieren = aufsichtenKollisionenAktualisieren;
-//    }
 
     private void selektionenAufheben(ChangeEvent e) {
         for (PlanungsMatrixPanel matrixPanel : matrixPanels) {

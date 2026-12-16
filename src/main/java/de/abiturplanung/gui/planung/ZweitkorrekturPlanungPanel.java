@@ -4,6 +4,7 @@ import de.abiturplanung.gui.model.ZweitkorrekturTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Lehrer;
 import javax.swing.*;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
 import java.util.function.Consumer;
 
@@ -18,6 +19,12 @@ public class ZweitkorrekturPlanungPanel extends JPanel {
         model = new ZweitkorrekturTableModel(abitur, aktualisiereZweitkorrektur);
         tabelle = new JTable(model);
         tabelle.setAutoCreateRowSorter(true);
+        tabelle.setFont(tabelle.getFont().deriveFont(14f));
+        tabelle.setRowHeight(24);
+        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
+        renderer.setHorizontalAlignment(SwingConstants.CENTER);
+        tabelle.setDefaultRenderer(Number.class, renderer);
+        tabelle.setDefaultRenderer(Object.class, renderer);
         JScrollPane scrollPane = new JScrollPane(tabelle);
         this.add(scrollPane, BorderLayout.CENTER);
         setzeCellEditoren();

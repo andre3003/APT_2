@@ -26,7 +26,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         this.datenbank = datenbank;
         kollisionspruefer = new Kollisionspruefer(abitur);
         kollisionspruefer.findeAlleKollisionen();
-        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank, this::gibKollisionen, this::nachPlanungsaenderung);
+        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank, this::gibKollisionen, this::nachPlanungsaenderung, this::nachPruefungsfolgeAenderung);
         vorbereitungsraumPlanungsPanel = new VorbereitungsraumPlanungsPanel(abitur, this::vorbereitungsraumHinzufuegen, this::aufsichtAendern, this::vorbereitungsraumEntfernen, this::gibKollisionen);
         tabbedPane = new JTabbedPane();
         tabbedPane.add("Prüfungsplanung", muendlichePruefungenPanel);
@@ -50,7 +50,21 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         vorbereitungsraumPlanungsPanel.ansichtAktualisieren();
     }
 
-    public void planungsvorratAktualisieren() {
+    public void nachPruefungsfolgeAenderung(Pruefung pruefung, String pruefungsfolge) {
+        if (pruefung == null) {
+            return;
+        }
+        String folgeAlt = pruefung.getPruefungsFolge();
+        try {
+            pruefung.setPruefungsFolge(pruefungsfolge.trim());
+            datenbank.aktualisierePruefungsfolge(pruefung);
+        } catch (SQLException e) {
+            JOptionPane.showMessageDialog(this, "Die Prüfungsfolge konnte nicht gespeichert werden.", "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
+            pruefung.setPruefungsFolge(folgeAlt);
+        }
+    }
+
+        public void planungsvorratAktualisieren() {
         muendlichePruefungenPanel.planungsvorratAktualisieren();
         vorbereitungsraumPlanungsPanel.ansichtAktualisieren();
     }

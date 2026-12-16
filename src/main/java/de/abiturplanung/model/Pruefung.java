@@ -9,14 +9,11 @@ public class Pruefung implements Event {
 
     private final Schueler schueler;
     private Kurs kurs;
-
     private Lehrer pruefer;
     private Lehrer schriftfuehrer;
     private Lehrer vorsitz;
-
     private final Abiturfach abiturfach;
     private final Pruefungsform pruefungsform;
-
     private Pruefungstag pruefungstag;
     private LocalTime beginn;
     private Raum raum;
