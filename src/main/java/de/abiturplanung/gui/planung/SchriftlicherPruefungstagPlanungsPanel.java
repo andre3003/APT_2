@@ -26,12 +26,13 @@ public class SchriftlicherPruefungstagPlanungsPanel extends JPanel {
     private final BiConsumer<RaumbelegungAbiturklausuren, Kurs> entferneKursRaumZuordnung;
     private final Consumer<RaumbelegungAbiturklausuren> loescheRaumbelegungAbiturklausuren;
     private final Consumer<RaumbelegungAbiturklausuren> zeigeKlausurraumDetails;
+    private final Consumer<Abiturklausur> nachExternAenderung;
     private RaumbelegungenPanel raumbelegungenPanel;
 
     public SchriftlicherPruefungstagPlanungsPanel(Abitur abitur, SchriftlicherPruefungstag pruefungstag, BiConsumer<Abiturklausur, AbiturklausurDialog.Eingaben> aktualisiereklausur,
                                                   Consumer<RaumbelegungAbiturklausuren> speichereRaumbelegung, BiConsumer<RaumbelegungAbiturklausuren, Kurs> speichereKursZuRaumZuordnnung,
                                                   BiConsumer<RaumbelegungAbiturklausuren, Kurs> entferneKursRaumZuordnung, Consumer<RaumbelegungAbiturklausuren> loescheRaumbelegungAbiturklausuren,
-                                                  Consumer<RaumbelegungAbiturklausuren> zeigeKlausurraumDetails) {
+                                                  Consumer<RaumbelegungAbiturklausuren> zeigeKlausurraumDetails, Consumer<Abiturklausur> nachExternAenderung) {
         this.speichereRaumbelegung = speichereRaumbelegung;
         this.speichereKursZuRaumZuordnung = speichereKursZuRaumZuordnnung;
         this.entferneKursRaumZuordnung = entferneKursRaumZuordnung;
@@ -39,6 +40,7 @@ public class SchriftlicherPruefungstagPlanungsPanel extends JPanel {
         this.zeigeKlausurraumDetails = zeigeKlausurraumDetails;
         this.pruefungstag = pruefungstag;
         this.aktualisiereKlausur = aktualisiereklausur;
+        this.nachExternAenderung = nachExternAenderung;
         this.abitur = abitur;
         erstelleGUI();
     }
@@ -138,6 +140,7 @@ public class SchriftlicherPruefungstagPlanungsPanel extends JPanel {
             dialog.setVisible(true);
             AbiturklausurDialog.Eingaben eingaben = dialog.getEingaben();
             if (eingaben == null) return; // Abgebrochen
+            nachExternAenderung.accept(klausur);
             aktualisiereKlausur.accept(klausur, eingaben);
             model.fireTableRowsUpdated(modelZeile, modelZeile);
         }

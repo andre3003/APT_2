@@ -31,7 +31,7 @@ public class SchriftlichePruefungenPanel extends JPanel {
         this.setLayout(new BorderLayout());
         planungsvorratPanel = new SchriftlichePruefungenPlanungsVorratPanel(abitur);
         pruefungstagePanel = new SchriftlichePruefungstagePanel(abitur, this::setzePruefungstag, this::aktualisiereAbiturklausur, this::speichereRaumbelegung, this::speichereKursRaumZuordnung,
-                this::entferneKursRaumZuordnung, this::loescheRaumbelegungAbiturklausueren, this::zeigeKlausurraumDetails);
+                this::entferneKursRaumZuordnung, this::loescheRaumbelegungAbiturklausueren, this::zeigeKlausurraumDetails, this::nachExternAenderung);
         JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, planungsvorratPanel, pruefungstagePanel);
         splitPane.setOneTouchExpandable(true);
         splitPane.setResizeWeight(0.32);
@@ -68,6 +68,7 @@ public class SchriftlichePruefungenPanel extends JPanel {
         Integer alteBearbeitungszeit = klausur.getBearbeitungszeit();
         Integer alteAuswahlzeit = klausur.getAuswahlzeit();
         List<Hilfsmittel> alteHilfsmittel = new ArrayList<>(klausur.getHilfsmittel());
+        boolean isExtern = klausur.isExterneZweitkorrektur();
 
         klausur.setBearbeitungszeit(eingabe.bearbeitungszeit());
         klausur.setAuswahlzeit(eingabe.auswahlzeit());
@@ -75,6 +76,7 @@ public class SchriftlichePruefungenPanel extends JPanel {
         for (Hilfsmittel hilfsmittel : eingabe.hilfsmittel()) {
             klausur.addHilfsmittel(hilfsmittel);
         }
+        klausur.setExterneZweitkorrektur(eingabe.isExterneZweitkorrektur());
         try {
             datenbank.aktualisiereAbiturklausur(klausur);
         } catch (SQLException | RuntimeException e) {
@@ -83,6 +85,21 @@ public class SchriftlichePruefungenPanel extends JPanel {
             klausur.getHilfsmittel().clear();
             alteHilfsmittel.forEach(klausur::addHilfsmittel);
             JOptionPane.showMessageDialog(this, "Die Abiturklausur konnte nicht aktualisiert werden:\n" + e.getMessage(), "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    public void nachExternAenderung(Abiturklausur klausur) {
+        if (!klausur.isExterneZweitkorrektur()) {
+            return;
+        }
+        for (Kurs kurs : abitur.gibKurseEinerAbiturklausur(klausur)) {
+            try {
+                datenbank.aktualisiereZweitkorrektur(kurs, null, null);
+                kurs.setZweitkorrektor1(null);
+                kurs.setZweitkorrektor2(null);
+            } catch (SQLException e) {
+                JOptionPane.showMessageDialog(this, "Die Zweitkorreturen konnten nicht aktualisiert werden:\n" + e.getMessage(), "Datenbankfehler", JOptionPane.ERROR_MESSAGE);
+            }
         }
     }
 

@@ -1,9 +1,9 @@
 package de.abiturplanung.gui.dialogs;
 
 import de.abiturplanung.gui.Modul;
+import de.abiturplanung.gui.planung.Pruefungphase;
 import de.abiturplanung.model.Fach;
 import de.abiturplanung.model.Kursart;
-
 import javax.swing.*;
 import java.awt.*;
 import java.time.LocalDate;
@@ -30,9 +30,9 @@ public final class PruefungstagAnlegenDialog {
         }
     }
 
-    public record PruefungstagEingabe(Modul modul, LocalDate datum, List<KlausurEingabe> klausuren) {
+    public record PruefungstagEingabe(Pruefungphase pruefungphase, LocalDate datum, List<KlausurEingabe> klausuren) {
         public PruefungstagEingabe {
-            Objects.requireNonNull(modul);
+            Objects.requireNonNull(pruefungphase);
             Objects.requireNonNull(datum);
             klausuren = List.copyOf(klausuren);
         }
@@ -41,20 +41,16 @@ public final class PruefungstagAnlegenDialog {
     public static PruefungstagEingabe anzeigen(Component parent, LocalDate vorauswahl, List<KlausurEingabe> verfuegbareKlausuren, Modul vorauswahlModul) {
         Objects.requireNonNull(vorauswahl);
         Objects.requireNonNull(verfuegbareKlausuren);
+        JComboBox<Pruefungphase> cbPruefungsphase = new JComboBox<>(Pruefungphase.values());
 
-        // Prüfungsart
-        JComboBox<Modul> modulCombo = new JComboBox<>(new Modul[]{Modul.MUENDLICH_AB4, Modul.SCHRIFTLICH});
-        modulCombo.setRenderer(new DefaultListCellRenderer() {
-            @Override
-            public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focus) {
-                super.getListCellRendererComponent(list, value, index, selected, focus);
-                if (value == Modul.MUENDLICH_AB4) setText("Mündliche Prüfungen (AB4)");
-                if (value == Modul.SCHRIFTLICH) setText("Schriftliche Prüfungen (AB1–3)");
-                return this;
-            }
-        });
+        if (vorauswahlModul.equals(Modul.MUENDLICH_AB4))
+            cbPruefungsphase.setSelectedItem(Pruefungphase.MUENDLICH_AB4);
 
-        modulCombo.setSelectedItem(vorauswahlModul);
+        if (vorauswahlModul.equals(Modul.SCHRIFTLICH))
+            cbPruefungsphase.setSelectedItem(Pruefungphase.SCHRIFTLICH);
+
+        if (vorauswahlModul.equals(Modul.MUENDLICH_Ab1_3))
+            cbPruefungsphase.setSelectedItem(Pruefungphase.MUENDLICH_AB1_3);
 
         // Datum
         Date startDatum = Date.from(vorauswahl.atStartOfDay(ZoneId.systemDefault()).toInstant());
@@ -93,7 +89,7 @@ public final class PruefungstagAnlegenDialog {
 
         gbc.gridx = 1;
         gbc.weightx = 1;
-        panel.add(modulCombo, gbc);
+        panel.add(cbPruefungsphase, gbc);
 
         gbc.gridx = 0;
         gbc.gridy = 1;
@@ -115,7 +111,7 @@ public final class PruefungstagAnlegenDialog {
 
         // Klausurauswahl nur bei schriftlichen Prüfungen anzeigen
         Runnable aktualisiereAnzeige = () -> {
-            boolean schriftlich = modulCombo.getSelectedItem() == Modul.SCHRIFTLICH;
+            boolean schriftlich = cbPruefungsphase.getSelectedItem() == Pruefungphase.SCHRIFTLICH;
             klausurLabel.setVisible(schriftlich);
             scrollPane.setVisible(schriftlich);
             panel.revalidate();
@@ -125,30 +121,28 @@ public final class PruefungstagAnlegenDialog {
             if (window != null) window.pack();
         };
 
-        modulCombo.addActionListener(e -> aktualisiereAnzeige.run());
+        cbPruefungsphase.addActionListener(e -> aktualisiereAnzeige.run());
         aktualisiereAnzeige.run();
 
         // Dialog anzeigen und Eingaben prüfen
         while (true) {
-            int ergebnis = JOptionPane.showConfirmDialog(parent, panel, "Prüfungstag hinzufügen",
-                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            int ergebnis = JOptionPane.showConfirmDialog(parent, panel, "Prüfungstag hinzufügen", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
 
             if (ergebnis != JOptionPane.OK_OPTION) return null;
 
-            Modul modul = (Modul) modulCombo.getSelectedItem();
+            Pruefungphase pruefungphase = (Pruefungphase) cbPruefungsphase.getSelectedItem();
             LocalDate datum = dateModel.getDate().toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
 
-            if (modul == Modul.SCHRIFTLICH && klausurListe.isSelectionEmpty()) {
-                JOptionPane.showMessageDialog(parent, "Bitte mindestens eine Abiturklausur auswählen.",
-                        "Eingabe unvollständig", JOptionPane.WARNING_MESSAGE);
+            if (pruefungphase == Pruefungphase.SCHRIFTLICH && klausurListe.isSelectionEmpty()) {
+                JOptionPane.showMessageDialog(parent, "Bitte mindestens eine Abiturklausur auswählen.", "Eingabe unvollständig", JOptionPane.WARNING_MESSAGE);
                 continue;
             }
 
-            List<KlausurEingabe> klausuren = modul == Modul.SCHRIFTLICH
+            List<KlausurEingabe> klausuren = pruefungphase == Pruefungphase.SCHRIFTLICH
                     ? klausurListe.getSelectedValuesList()
                     : List.of();
 
-            return new PruefungstagEingabe(modul, datum, klausuren);
+            return new PruefungstagEingabe(pruefungphase, datum, klausuren);
         }
     }
 }

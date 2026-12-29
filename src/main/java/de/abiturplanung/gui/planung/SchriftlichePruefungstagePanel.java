@@ -23,10 +23,12 @@ public class SchriftlichePruefungstagePanel extends JPanel {
     private final BiConsumer<RaumbelegungAbiturklausuren, Kurs> entferneKursRaumZuordnung;
     private final Consumer<RaumbelegungAbiturklausuren> loescheRaumbelegungAbiturklausuren;
     private final Consumer<RaumbelegungAbiturklausuren> zeigeKlausurraumDetails;
+    private  final Consumer<Abiturklausur> nachExternAenderung;
 
     public SchriftlichePruefungstagePanel(Abitur abitur, Consumer<SchriftlicherPruefungstag> nachTabWechsel, BiConsumer<Abiturklausur, AbiturklausurDialog.Eingaben> aktualisiereAbiturklausur,
                                           Consumer<RaumbelegungAbiturklausuren> speichereRaumbelegung, BiConsumer<RaumbelegungAbiturklausuren, Kurs> speichereKursZuRaumZuordnnung,
-                                          BiConsumer<RaumbelegungAbiturklausuren, Kurs> entferneKursRaumzuordnung, Consumer<RaumbelegungAbiturklausuren> loescheRaumbelegungAbiturklausuren, Consumer<RaumbelegungAbiturklausuren> zeigeKlausurraumDetails) {
+                                          BiConsumer<RaumbelegungAbiturklausuren, Kurs> entferneKursRaumzuordnung, Consumer<RaumbelegungAbiturklausuren> loescheRaumbelegungAbiturklausuren, Consumer<RaumbelegungAbiturklausuren> zeigeKlausurraumDetails,
+                                          Consumer<Abiturklausur> nachExternAenderung) {
         this.abitur = abitur;
         this.speichereRaumbelegung = speichereRaumbelegung;
         this.aktualisierAbiturklausur = aktualisiereAbiturklausur;
@@ -35,6 +37,7 @@ public class SchriftlichePruefungstagePanel extends JPanel {
         this.loescheRaumbelegungAbiturklausuren = loescheRaumbelegungAbiturklausuren;
         this.zeigeKlausurraumDetails = zeigeKlausurraumDetails;
         this.nachTabWechsel = nachTabWechsel;
+        this.nachExternAenderung = nachExternAenderung;
         setLayout(new BorderLayout());
         add(tabbedPane, BorderLayout.CENTER);
         tabbedPane.addChangeListener(this::tabChangeAction);
@@ -54,7 +57,7 @@ public class SchriftlichePruefungstagePanel extends JPanel {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
         for (SchriftlicherPruefungstag pt : abitur.getSchriftlichePruefungstage()) {
             SchriftlicherPruefungstagPlanungsPanel panel = new SchriftlicherPruefungstagPlanungsPanel(abitur, pt, aktualisierAbiturklausur, speichereRaumbelegung,
-                    speichereKursZuRaumZuordnnung, entferneKursRaumZuordnung, loescheRaumbelegungAbiturklausuren, zeigeKlausurraumDetails);
+                    speichereKursZuRaumZuordnnung, entferneKursRaumZuordnung, loescheRaumbelegungAbiturklausuren, zeigeKlausurraumDetails, nachExternAenderung);
             planungsPanels.add(panel);
             tabbedPane.add(pt.getDatum().format(formatter), panel);
         }
@@ -62,7 +65,7 @@ public class SchriftlichePruefungstagePanel extends JPanel {
 
     public void ansichtAktualisieren(SchriftlicherPruefungstag pruefungstag) {
         for (SchriftlicherPruefungstagPlanungsPanel p : planungsPanels) {
-            if(p.getPruefungstag().equals(pruefungstag)) {
+            if (p.getPruefungstag().equals(pruefungstag)) {
                 p.aktualisiereAnzeige();
                 break;
             }

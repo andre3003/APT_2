@@ -50,6 +50,15 @@ public class Schueler {
         return null;
     }
 
+    public Abiturfach gibAbifachZuKurs(Kurs kurs) {
+        for (Pruefung p : pruefungen) {
+            if (p.getKurs().equals(kurs)) {
+                return p.getAbiturfach();
+            }
+        }
+        return null;
+    }
+
     public LocalDate getGeburtsdatum() {
         return geburtsdatum;
     }

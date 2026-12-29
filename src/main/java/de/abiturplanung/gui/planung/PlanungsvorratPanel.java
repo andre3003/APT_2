@@ -1,5 +1,6 @@
 package de.abiturplanung.gui.planung;
 
+import de.abiturplanung.gui.dialogs.PruefungAnlegenDialog;
 import de.abiturplanung.gui.model.PruefungsTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Pruefung;
@@ -10,6 +11,7 @@ import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.TableRowSorter;
 import java.awt.*;
 import java.awt.datatransfer.Transferable;
+import java.awt.event.ActionEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.ArrayList;
@@ -28,19 +30,24 @@ public class PlanungsvorratPanel extends JPanel {
     private JComboBox<String> cmbKurs;
     private JComboBox<String> cmbStatus;
     private JComboBox<String> cmbPruefer;
+    private String titel = "Prüfungen im 4. Abiturfach";
     private JCheckBox chkVollstaendigeAusblenden;
     private Consumer<Pruefung> nachPruefungDoppelklick;
-    BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung;
+    private final BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung;
+    private final Pruefungphase pruefungphase;
+    private final Consumer<List<Pruefung>> pruefungenHinzufuegen;
 
-    public PlanungsvorratPanel(Abitur abitur, BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung) {
+    public PlanungsvorratPanel(Abitur abitur, BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung, Pruefungphase pruefungphase, Consumer<List<Pruefung>> pruefungenHinzufuegen) {
         this.abitur = abitur;
+        this.pruefungphase = pruefungphase;
         this.nachPruefungsfolgeAenderung = nachPruefungsfolgeAenderung;
+        this.pruefungenHinzufuegen = pruefungenHinzufuegen;
         initGui();
     }
 
     public void initGui() {
         this.setLayout(new BorderLayout(0, 0));
-        tableModel = new PruefungsTableModel(abitur.getPruefungen(), nachPruefungsfolgeAenderung);
+        tableModel = new PruefungsTableModel(abitur.gibPruefungen(pruefungphase), nachPruefungsfolgeAenderung);
         JTable pruefungstabelle = erstellePruefungenTabelle();
         pruefungstabelle.addMouseListener(new MouseAdapter() {
             @Override
@@ -57,21 +64,41 @@ public class PlanungsvorratPanel extends JPanel {
                 }
             }
         });
-        JPanel kopfPanel = erstelleKopfPanel();
-        this.add(kopfPanel, BorderLayout.NORTH);
         this.add(new JScrollPane(pruefungstabelle), BorderLayout.CENTER);
+
+        if (pruefungphase == Pruefungphase.MUENDLICH_AB1_3) {
+            JPanel control = new JPanel(new FlowLayout());
+            JButton btPruefungenHinzufuegen = new JButton("Prüfungen anlegen");
+            btPruefungenHinzufuegen.addActionListener(this::pruefungenAnlegenAction);
+            control.add(btPruefungenHinzufuegen);
+            this.add(control, BorderLayout.SOUTH);
+            JPanel kopfPanel = erstelleKopfPanel( "Mündliche Prüfungen im 1.-3. Fach");
+            this.add(kopfPanel, BorderLayout.NORTH);
+        } else {
+            JPanel kopfPanel = erstelleKopfPanel("Mündliche Prüfungen im 4. Fach");
+            this.add(kopfPanel, BorderLayout.NORTH);
+        }
         revalidate();
         repaint();
     }
 
-    private JPanel erstelleKopfPanel() {
+    private void pruefungenAnlegenAction(ActionEvent event) {
+        PruefungAnlegenDialog dialog = new PruefungAnlegenDialog(this, abitur);
+        List<Pruefung> neuePruefungen = dialog.gibPruefungen();
+        if (neuePruefungen.isEmpty()) {
+            return;
+        }
+        pruefungenHinzufuegen.accept(neuePruefungen);
+    }
+
+    private JPanel erstelleKopfPanel(String titel) {
         JPanel panel = new JPanel();
         panel.setLayout(new BoxLayout(panel, BoxLayout.Y_AXIS));
         panel.add(Box.createVerticalStrut(10));
-        JLabel ueberschrift = new JLabel("Prüfungen im 4. Abiturfach");
-        ueberschrift.setFont(ueberschrift.getFont().deriveFont(Font.BOLD, 18f));
-        ueberschrift.setAlignmentX(Component.CENTER_ALIGNMENT);
-        panel.add(ueberschrift);
+        JLabel labelTitel = new JLabel(titel);
+        labelTitel.setFont(labelTitel.getFont().deriveFont(Font.BOLD, 18f));
+        labelTitel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        panel.add(labelTitel);
         panel.add(Box.createVerticalStrut(10));
         panel.add(erstelleFilterPanel());
         return panel;
@@ -255,6 +282,6 @@ public class PlanungsvorratPanel extends JPanel {
     }
 
     public void ansichtAktualisieren() {
-        tableModel.aktualisieren(abitur.getPruefungen());
+        tableModel.aktualisieren(abitur.gibPruefungen(pruefungphase));
     }
 }

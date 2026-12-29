@@ -1,17 +1,19 @@
 package de.abiturplanung.gui.planung;
 
+import de.abiturplanung.gui.model.PruefungsTableModel;
 import de.abiturplanung.gui.model.ZweitkorrekturTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Lehrer;
 import javax.swing.*;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.*;
+import java.util.List;
 import java.util.function.Consumer;
 
 public class ZweitkorrekturPlanungPanel extends JPanel {
     private final Abitur abitur;
     private final JTable tabelle;
-    ZweitkorrekturTableModel model;
+    private final ZweitkorrekturTableModel model;
 
     public ZweitkorrekturPlanungPanel(Abitur abitur, Consumer<ZweitkorrekturTableModel.ZweitKorrekturAenderung> aktualisiereZweitkorrektur) {
         this.setLayout(new BorderLayout());
@@ -19,10 +21,10 @@ public class ZweitkorrekturPlanungPanel extends JPanel {
         model = new ZweitkorrekturTableModel(abitur, aktualisiereZweitkorrektur);
         tabelle = new JTable(model);
         tabelle.setAutoCreateRowSorter(true);
+        tabelle.getRowSorter().setSortKeys(List.of(new RowSorter.SortKey(0, SortOrder.ASCENDING)));
         tabelle.setFont(tabelle.getFont().deriveFont(14f));
         tabelle.setRowHeight(24);
-        DefaultTableCellRenderer renderer = new DefaultTableCellRenderer();
-        renderer.setHorizontalAlignment(SwingConstants.CENTER);
+        DefaultTableCellRenderer renderer = model.getZweitkorrekturRenderer();
         tabelle.setDefaultRenderer(Number.class, renderer);
         tabelle.setDefaultRenderer(Object.class, renderer);
         JScrollPane scrollPane = new JScrollPane(tabelle);

@@ -40,11 +40,9 @@ public class SchriftlicherPruefungstag {
 
     public void addAbiturklausur(Abiturklausur klausur) {
         Objects.requireNonNull(klausur);
-
         if (klausur.getPruefungstag() != null && klausur.getPruefungstag() != this) {
             throw new IllegalArgumentException("Die Abiturklausur gehört bereits zu einem anderen Prüfungstag.");
         }
-
         if (!abiturklausuren.contains(klausur)) {
             abiturklausuren.add(klausur);
             klausur.setPruefungstag(this);

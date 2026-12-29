@@ -18,15 +18,17 @@ public class MuendlichePruefungenModulPanel extends JPanel {
     private JTabbedPane tabbedPane;
     private final Abitur abitur;
     private final Datenbank datenbank;
+    private final Pruefungphase pruefungphase;
     public Kollisionspruefer kollisionspruefer;
 
-    public MuendlichePruefungenModulPanel(Abitur abitur, Datenbank datenbank) {
+    public MuendlichePruefungenModulPanel(Abitur abitur, Datenbank datenbank, Pruefungphase pruefungphase) {
         this.setLayout(new BorderLayout());
         this.abitur = abitur;
         this.datenbank = datenbank;
+        this.pruefungphase = pruefungphase;
         kollisionspruefer = new Kollisionspruefer(abitur);
         kollisionspruefer.findeAlleKollisionen();
-        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank, this::gibKollisionen, this::nachPlanungsaenderung, this::nachPruefungsfolgeAenderung);
+        muendlichePruefungenPanel = new MuendlichePruefungenPanel(abitur, datenbank, this::gibKollisionen, this::nachPlanungsaenderung, this::nachPruefungsfolgeAenderung, pruefungphase);
         vorbereitungsraumPlanungsPanel = new VorbereitungsraumPlanungsPanel(abitur, this::vorbereitungsraumHinzufuegen, this::aufsichtAendern, this::vorbereitungsraumEntfernen, this::gibKollisionen);
         tabbedPane = new JTabbedPane();
         tabbedPane.add("Prüfungsplanung", muendlichePruefungenPanel);
@@ -83,9 +85,9 @@ public class MuendlichePruefungenModulPanel extends JPanel {
         }
     }
 
-    public void pruefungstagHinzufuegen(LocalDate datum) {
+    public void pruefungstagHinzufuegen(LocalDate datum, Pruefungphase pruefungphase) {
         tabbedPane.setSelectedComponent(muendlichePruefungenPanel);
-        muendlichePruefungenPanel.pruefungstagHinzufuegen(datum);
+        muendlichePruefungenPanel.pruefungstagHinzufuegen(datum, pruefungphase);
         vorbereitungsraumPlanungsPanel.ansichtAktualisieren();
     }
 
@@ -127,7 +129,7 @@ public class MuendlichePruefungenModulPanel extends JPanel {
 
     public void datumPruefungstagAendern() {
         if (istPruefungsplanungAktiv()) {
-            muendlichePruefungenPanel.datumPreufungstagAendern();
+            muendlichePruefungenPanel.datumPruefungstagAendern();
             vorbereitungsraumPlanungsPanel.ansichtAktualisieren();
         } else {
             JOptionPane.showMessageDialog(this, "Bitte wechseln Sie zunächst zur Prüfungsplanung.");

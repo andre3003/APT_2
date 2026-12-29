@@ -1,6 +1,5 @@
 package de.abiturplanung.gui.model;
 
-import de.abiturplanung.model.Abiturfach;
 import de.abiturplanung.model.Pruefung;
 
 import javax.swing.table.AbstractTableModel;
@@ -19,26 +18,23 @@ public class PruefungsTableModel extends AbstractTableModel {
     public static final int SPALTE_STATUS = 5;
     private static final String[] SPALTENNAMEN = {"Schüler", "Fach", "Kurs", "Prüfer", "Folge", "Status"};
     private final List<Pruefung> pruefungen = new ArrayList<>();
-    private final BiConsumer<Pruefung, String> nachPreufungsfolgeAenderung;
+    private final BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung;
 
-    public PruefungsTableModel(List<Pruefung> allePruefungen, BiConsumer<Pruefung, String> nachPreufungsfolgeAenderung) {
-        this.nachPreufungsfolgeAenderung = nachPreufungsfolgeAenderung;
-        pruefungenEinlesen(allePruefungen);
+    public PruefungsTableModel(List<Pruefung> gefiltertePruefungen, BiConsumer<Pruefung, String> nachPruefungsfolgeAenderung) {
+        this.nachPruefungsfolgeAenderung = nachPruefungsfolgeAenderung;
+        pruefungenEinlesen(gefiltertePruefungen);
     }
 
-    private void pruefungenEinlesen(List<Pruefung> allePruefungen) {
+    private void pruefungenEinlesen(List<Pruefung> gefiltertePruefungen) {
         pruefungen.clear();
-
-        for (Pruefung pruefung : allePruefungen) {
-            if (pruefung.getAbiturfach() == Abiturfach.AB4) {
-                pruefungen.add(pruefung);
-            }
+        for (Pruefung p : gefiltertePruefungen) {
+            pruefungen.add(p);
         }
         pruefungen.sort(Comparator.comparing((Pruefung p) -> p.getSchueler().getNachname(), String.CASE_INSENSITIVE_ORDER).thenComparing(p -> p.getSchueler().getVorname(), String.CASE_INSENSITIVE_ORDER));
     }
 
-    public void aktualisieren(List<Pruefung> allePruefungen) {
-        pruefungenEinlesen(allePruefungen);
+    public void aktualisieren(List<Pruefung> gefiltertePruefungen) {
+        pruefungenEinlesen(gefiltertePruefungen);
         fireTableDataChanged();
     }
 
@@ -65,7 +61,6 @@ public class PruefungsTableModel extends AbstractTableModel {
     @Override
     public Object getValueAt(int rowIndex, int columnIndex) {
         Pruefung pruefung = pruefungen.get(rowIndex);
-
         return switch (columnIndex) {
             case SPALTE_SCHUELER -> pruefung.getSchueler().getNachname() + ", " + pruefung.getSchueler().getVorname();
             case SPALTE_FACH -> pruefung.getKurs().getFach();
@@ -81,7 +76,7 @@ public class PruefungsTableModel extends AbstractTableModel {
     public void setValueAt(Object value, int rowIndex, int columnIndex) {
         Pruefung pruefung = pruefungen.get(rowIndex);
         if (columnIndex == SPALTE_FOLGE) {
-            nachPreufungsfolgeAenderung.accept(pruefung, (String) value);
+            nachPruefungsfolgeAenderung.accept(pruefung, (String) value);
         }
     }
 

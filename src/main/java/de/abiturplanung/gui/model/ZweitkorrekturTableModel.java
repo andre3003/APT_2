@@ -1,25 +1,32 @@
 package de.abiturplanung.gui.model;
+import com.itextpdf.layout.properties.TextAlignment;
+import de.abiturplanung.gui.planung.Abiturklausur;
 import de.abiturplanung.gui.stammdaten.FachTableModel;
 import de.abiturplanung.model.Abitur;
 import de.abiturplanung.model.Fach;
 import de.abiturplanung.model.Kurs;
 import de.abiturplanung.model.Lehrer;
 
+import javax.swing.*;
 import javax.swing.table.AbstractTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
+import java.awt.*;
 import java.util.List;
 import java.util.function.Consumer;
 
 public class ZweitkorrekturTableModel extends AbstractTableModel {
-    public static final int SPALTE_FACH = 0;
-    public static final int SPALTE_KURS = 1;
+    public static final int SPALTE_KURS = 0;
+    public static final int SPALTE_FACH = 1;
     public static final int SPALTE_ABITURIENTEN = 2;
     public static final int SPALTE_ERSTKORREKTOR= 3;
     public static final int SPALTE_ZWEITKORREKTOR_1 = 4;
     public static final int SPALTE_ZWEITKORREKTOR_2 = 5;
-    private static final String[] SPALTENNAMEN = {"Fach", "Kurs", "Abiturienten", "Erstkorrektur", "Zweitkorrektur_1", "Zweitkorrektur_2", };
+    private static final String[] SPALTENNAMEN = {"Kurs", "Fach", "Abiturienten", "Erstkorrektur", "Zweitkorrektur_1", "Zweitkorrektur_2"};
     private final Abitur abitur;
     private List<Kurs> kurse;
     private final Consumer<ZweitKorrekturAenderung> aktualisiereZweitkorrektur;
+
+    public record ZweitKorrekturAenderung(Kurs kurs, Lehrer zweitkorrektor, int spalte) {}
 
     public ZweitkorrekturTableModel(Abitur abitur, Consumer<ZweitKorrekturAenderung> aktualisiereZweitkorrektur){
         this.abitur = abitur;
@@ -27,7 +34,33 @@ public class ZweitkorrekturTableModel extends AbstractTableModel {
         this.aktualisiereZweitkorrektur = aktualisiereZweitkorrektur;
     }
 
-    public record ZweitKorrekturAenderung(Kurs kurs, Lehrer zweitkorrektor, int spalte) {}
+    DefaultTableCellRenderer zweitkorrekturRenderer = new DefaultTableCellRenderer() {
+        @Override
+        public Component getTableCellRendererComponent(JTable table, Object value, boolean isSelected, boolean hasFocus, int row, int column) {
+            super.getTableCellRendererComponent(table, value, isSelected, hasFocus, row, column);
+            setHorizontalAlignment(SwingConstants.CENTER);
+            int modelZeile = table.convertRowIndexToModel(row);
+            int modelSpalte = table.convertColumnIndexToModel(column);
+            boolean extern = (modelSpalte == SPALTE_ZWEITKORREKTOR_1 || modelSpalte == SPALTE_ZWEITKORREKTOR_2) && hatExterneZweitkorrektur(modelZeile);
+            if (extern) {
+                setText("extern");
+            }
+            if (!isSelected) {
+                setBackground(extern ? Color.LIGHT_GRAY : Color.WHITE);
+            }
+            return this;
+        }
+    };
+
+    public DefaultTableCellRenderer getZweitkorrekturRenderer () {
+        return zweitkorrekturRenderer;
+    }
+
+    private boolean hatExterneZweitkorrektur(int rowIndex) {
+        Kurs  kurs = kurse.get(rowIndex);
+        Abiturklausur klausur = abitur.gibAbiturklausurZuKurs(kurs);
+        return klausur != null && klausur.isExterneZweitkorrektur();
+    }
 
     @Override
     public int getRowCount() {
@@ -36,7 +69,7 @@ public class ZweitkorrekturTableModel extends AbstractTableModel {
 
     @Override
     public boolean isCellEditable(int rowIndex, int columnIndex) {
-        return columnIndex == SPALTE_ZWEITKORREKTOR_1 || columnIndex == SPALTE_ZWEITKORREKTOR_2;
+        return (columnIndex == SPALTE_ZWEITKORREKTOR_1 || columnIndex == SPALTE_ZWEITKORREKTOR_2) && !hatExterneZweitkorrektur(rowIndex);
     }
 
     @Override
@@ -70,8 +103,8 @@ public class ZweitkorrekturTableModel extends AbstractTableModel {
     public Object getValueAt(int rowIndex, int columnIndex) {
         Kurs kurs = kurse.get(rowIndex);
         return switch (columnIndex) {
-            case SPALTE_FACH -> kurs.getFach();
             case SPALTE_KURS -> kurs.getBezeichnung();
+            case SPALTE_FACH -> kurs.getFach();
             case SPALTE_ERSTKORREKTOR -> kurs.getFachlehrer();
             case SPALTE_ABITURIENTEN -> kurs.getAnzahlKlausurschreiber();
             case SPALTE_ZWEITKORREKTOR_1 -> kurs.getZweitkorrektor1();

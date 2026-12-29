@@ -88,7 +88,7 @@ public class Hauptmenue {
 
         JMenu module = new JMenu("Module");
 
-        JMenuItem muendlichePruefungen = new JMenuItem("Mündl. Prüfungen AB4");
+        JMenuItem muendlichePruefungen = new JMenuItem("Mündliche Prüfungen im 4. Fach");
         muendlichePruefungen.addActionListener(e -> aktionen.zeigeMuendlichePruefungen());
         module.add(muendlichePruefungen);
         module.addSeparator();
@@ -96,6 +96,11 @@ public class Hauptmenue {
         JMenuItem schriftlichePruefungen = new JMenuItem("Schriftliche Prüfungen");
         schriftlichePruefungen.addActionListener(e -> aktionen.zeigeSchriftlichePruefungen());
         module.add(schriftlichePruefungen);
+        module.addSeparator();
+
+        JMenuItem abi1_3 = new JMenuItem("Mündliche Prüfungen im 1.-3.Fach");
+        abi1_3.addActionListener(e -> aktionen.zeigeMuendlichePruefungenAb1_3());
+        module.add(abi1_3);
         module.addSeparator();
 
         JMenuItem formularItem = new JMenuItem("Formulare");

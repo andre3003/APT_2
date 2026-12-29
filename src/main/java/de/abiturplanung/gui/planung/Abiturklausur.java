@@ -15,6 +15,7 @@ public class Abiturklausur {
     private Kursart kursart;
     private Integer bearbeitungszeit;
     private Integer auswahlzeit;
+    private boolean externeZweitkorrektur;
     private List<Hilfsmittel> hilfsmittel = new ArrayList<>();
     private SchriftlicherPruefungstag pruefungstag;
     private List<Kurs> abikurse;
@@ -56,6 +57,14 @@ public class Abiturklausur {
     public void setAuswahlzeit(Integer auswahlzeit) {
         pruefeZeit(auswahlzeit);
         this.auswahlzeit = auswahlzeit;
+    }
+
+    public boolean isExterneZweitkorrektur() {
+        return externeZweitkorrektur;
+    }
+
+    public void setExterneZweitkorrektur(boolean externeZweitkorrektur) {
+        this.externeZweitkorrektur = externeZweitkorrektur;
     }
 
     public List<Hilfsmittel> getHilfsmittel() {

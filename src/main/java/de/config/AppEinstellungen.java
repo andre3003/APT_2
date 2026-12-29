@@ -1,5 +1,4 @@
 package de.config;
-
 import java.nio.file.Path;
 import java.time.LocalTime;
 import java.util.prefs.Preferences;

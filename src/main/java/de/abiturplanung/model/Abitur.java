@@ -1,9 +1,6 @@
 package de.abiturplanung.model;
 
-import de.abiturplanung.gui.planung.Abiturklausur;
-import de.abiturplanung.gui.planung.Hilfsmittel;
-import de.abiturplanung.gui.planung.RaumbelegungAbiturklausuren;
-import de.abiturplanung.gui.planung.SchriftlicherPruefungstag;
+import de.abiturplanung.gui.planung.*;
 import de.config.Schuldaten;
 
 import java.time.LocalDate;
@@ -397,7 +394,50 @@ public class Abitur {
        return alleEvents;
     }
 
+    public Abiturklausur gibAbiturklausurZuKurs(Kurs kurs) {
+        for (SchriftlicherPruefungstag pt: schriftlichePruefungstage) {
+            for (Abiturklausur klausur : pt.getAbiturklausuren()) {
+                if (klausur.getFach().equals(kurs.getFach()) && klausur.getKursart().equals(kurs.getKursart())) {
+                    return klausur;
+                }
+            }
+        }
+        return null;
+    }
+
+    public List<Kurs> gibKurseEinerAbiturklausur(Abiturklausur klausur) {
+        return kurse.stream()
+                .filter(kurs -> klausur.getFach().equals(kurs.getFach()) && klausur.getKursart().equals(kurs.getKursart()))
+                .toList();
+    }
+
     public de.config.Schuldaten getSchuldaten() {
         return schuldaten;
+    }
+
+    public List<Pruefungstag> gibPruefungstage(Pruefungphase pruefungphase) {
+        return pruefungstage.stream().filter( p -> p.getPruefungsphase() == pruefungphase).toList();
+    }
+
+    public List<Pruefung> gibPruefungen(Pruefungphase pruefungphase) {
+        return pruefungen.stream().filter(p -> switch (pruefungphase) {
+            case MUENDLICH_AB4 ->
+                    p.getPruefungsform() == Pruefungsform.MUENDLICH && p.getAbiturfach() == Abiturfach.AB4;
+            case MUENDLICH_AB1_3 ->
+                    p.getPruefungsform() == Pruefungsform.MUENDLICH &&
+                            (p.getAbiturfach() == Abiturfach.AB1 || p.getAbiturfach() == Abiturfach.AB2 || p.getAbiturfach() == Abiturfach.AB3);
+            case SCHRIFTLICH ->
+                    p.getPruefungsform() == Pruefungsform.SCHRIFTLICH;
+        }).toList();
+    }
+
+    public boolean pruefePruefungsdoublette(Pruefung pruefung) {
+        for (Pruefung p : pruefungen) {
+            if (p.getSchueler().getSchildId().equals(pruefung.getSchueler().getSchildId()) && p.getKurs().equals(pruefung.getKurs())
+                    && p.getPruefungsform().equals(pruefung.getPruefungsform())) {
+                return true;
+            }
+        }
+        return false;
     }
 }

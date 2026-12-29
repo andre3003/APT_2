@@ -16,10 +16,11 @@ public class AbiturklausurDialog extends JDialog {
     private final Abiturklausur klausur;
     private final JTextField tfBearbeitungszeit = new JTextField(6);
     private final JTextField tfAuswahlzeit = new JTextField(6);
+    private final JCheckBox cbExterneZk = new JCheckBox();
     private final Map<Hilfsmittel, JCheckBox> checkboxen = new LinkedHashMap<>();
     private Eingaben eingaben;
 
-    public record Eingaben(Integer bearbeitungszeit, Integer auswahlzeit, List<Hilfsmittel> hilfsmittel) {
+    public record Eingaben(Integer bearbeitungszeit, Integer auswahlzeit, List<Hilfsmittel> hilfsmittel, boolean isExterneZweitkorrektur) {
     }
 
     public AbiturklausurDialog(Window owner, Abitur abitur, Abiturklausur klausur) {
@@ -41,6 +42,10 @@ public class AbiturklausurDialog extends JDialog {
         inhalt.add(new JLabel("Auswahlzeit (min):"));
         tfAuswahlzeit.setText(klausur.getAuswahlzeit() == null ? "" : klausur.getAuswahlzeit().toString());
         inhalt.add(tfAuswahlzeit);
+
+        inhalt.add(new JLabel("Externe Zweitkorrektur:"));
+        cbExterneZk.setSelected(klausur.isExterneZweitkorrektur());
+        inhalt.add(cbExterneZk);
 
         JPanel hilfsmittelPanel = new JPanel(new GridLayout(0, 1));
         hilfsmittelPanel.setBorder(BorderFactory.createTitledBorder("Erlaubte Hilfsmittel"));
@@ -91,7 +96,7 @@ public class AbiturklausurDialog extends JDialog {
             if (eintrag.getValue().isSelected()) hilfsmittel.add(eintrag.getKey());
         }
 
-        eingaben = new Eingaben(bearbeitungszeit, auswahlzeit, List.copyOf(hilfsmittel));
+        eingaben = new Eingaben(bearbeitungszeit, auswahlzeit, List.copyOf(hilfsmittel), cbExterneZk.isSelected());
         dispose();
     }
 

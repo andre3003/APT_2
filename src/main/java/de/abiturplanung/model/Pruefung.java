@@ -1,5 +1,7 @@
 package de.abiturplanung.model;
 
+import de.abiturplanung.gui.planung.Pruefungsanlass;
+
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
@@ -12,25 +14,37 @@ public class Pruefung implements Event {
     private Lehrer pruefer;
     private Lehrer schriftfuehrer;
     private Lehrer vorsitz;
-    private final Abiturfach abiturfach;
-    private final Pruefungsform pruefungsform;
+    private Abiturfach abiturfach;
+    private Pruefungsform pruefungsform;
     private Pruefungstag pruefungstag;
     private LocalTime beginn;
     private Raum raum;
     private Integer planungsspalte;
     private Long pruefungId;
     private String pruefungsFolge;
+    private Pruefungsanlass pruefungsanlass = Pruefungsanlass.REGULAER;
 
     public Pruefung(Schueler schueler, Kurs kurs, Lehrer pruefer, Abiturfach abiturfach) {
         this.schueler = schueler;
         this.kurs = kurs;
         this.pruefer = pruefer;
         this.abiturfach = abiturfach;
-
         if (abiturfach == Abiturfach.AB4)
             pruefungsform = Pruefungsform.MUENDLICH;
         else
             pruefungsform = Pruefungsform.SCHRIFTLICH;
+    }
+
+    public Pruefungsanlass getPruefungsanlass() {
+        return pruefungsanlass;
+    }
+
+    public void setAbiturfach(Abiturfach abiturfach) {
+        this.abiturfach = abiturfach;
+    }
+
+    public void setPruefungsanlass(Pruefungsanlass pruefungsanlass) {
+        this.pruefungsanlass = pruefungsanlass;
     }
 
     public String getPruefungsFolge() {
@@ -105,6 +119,12 @@ public class Pruefung implements Event {
     public Pruefungsform getPruefungsform() {
         return pruefungsform;
     }
+
+    public void setPruefungsform(Pruefungsform pruefungsform) {
+        this.pruefungsform = pruefungsform;
+    }
+
+
 
     public Pruefungstag getPruefungstag() {
         return pruefungstag;

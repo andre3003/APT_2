@@ -40,5 +40,7 @@ public interface HauptmenueAktionen {
 
     void zeigeSchriftlichePruefungen();
 
+    void zeigeMuendlichePruefungenAb1_3();
+
     void zeigeNotizen();
 }

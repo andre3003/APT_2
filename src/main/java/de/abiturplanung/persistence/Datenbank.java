@@ -1,9 +1,6 @@
 package de.abiturplanung.persistence;
 
-import de.abiturplanung.gui.planung.Abiturklausur;
-import de.abiturplanung.gui.planung.Hilfsmittel;
-import de.abiturplanung.gui.planung.RaumbelegungAbiturklausuren;
-import de.abiturplanung.gui.planung.SchriftlicherPruefungstag;
+import de.abiturplanung.gui.planung.*;
 import de.abiturplanung.model.*;
 
 import java.nio.file.Path;
@@ -32,7 +29,6 @@ public class Datenbank {
         try (Statement statement = connection.createStatement()) {
             statement.execute("PRAGMA foreign_keys = ON");
         }
-
         return connection;
     }
 
@@ -117,11 +113,10 @@ public class Datenbank {
                         abiturfach TEXT NOT NULL,
                         pruefungsform TEXT NOT NULL,
                         pruefungsfolge TEXT,
-                    
+                        pruefungsanlass Text NOT NULL DEFAULT 'REGULAER',
                         FOREIGN KEY (schueler_id)
                             REFERENCES schueler(schild_id)
                              ON DELETE CASCADE,
-                    
                         FOREIGN KEY (kurs_bezeichnung)
                             REFERENCES kurs(bezeichnung)
                     )
@@ -133,7 +128,8 @@ public class Datenbank {
                         datum TEXT NOT NULL UNIQUE,
                         anzahl_planungsspalten INTEGER NOT NULL DEFAULT 6,
                         startzeit Text NOT NULL,
-                        endzeit TEXT NOT NULL
+                        endzeit TEXT NOT NULL,
+                        pruefungphase TEXT NOT NULL
                     )
                     """);
 
@@ -184,6 +180,7 @@ public class Datenbank {
                         kursart TEXT NOT NULL,
                         bearbeitungszeit INTEGER,
                         auswahlzeit INTEGER,
+                        externe_Zweitkorrektur Text,
                         FOREIGN KEY (pruefungstag_id)
                             REFERENCES schriftlicher_pruefungstag(id)
                             ON DELETE CASCADE,
@@ -703,7 +700,7 @@ public class Datenbank {
     }
 
     private void ladePruefungstage(Connection connection, Abitur abitur, Map<Long, Pruefungstag> pruefungstagMap) throws SQLException {
-        String sql = "SELECT pruefungstag_id, datum, startzeit, endzeit, anzahl_planungsspalten FROM pruefungstag ORDER BY datum";
+        String sql = "SELECT pruefungstag_id, datum, startzeit, endzeit, anzahl_planungsspalten, pruefungphase FROM pruefungstag ORDER BY datum";
 
         try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             while (resultSet.next()) {
@@ -712,7 +709,8 @@ public class Datenbank {
                 String startzeit = resultSet.getString("startzeit");
                 String endzeit = resultSet.getString("endzeit");
                 int spalten = resultSet.getInt("anzahl_planungsspalten");
-                Pruefungstag pruefungstag = new Pruefungstag(datum, LocalTime.parse(startzeit), LocalTime.parse(endzeit), spalten);
+                String pruefungphase = resultSet.getString("pruefungphase");
+                Pruefungstag pruefungstag = new Pruefungstag(datum, LocalTime.parse(startzeit), LocalTime.parse(endzeit), spalten, Pruefungphase.valueOf(pruefungphase));
                 pruefungstag.setiD(id);
                 abitur.addPruefungstag(pruefungstag);
                 pruefungstagMap.put(id, pruefungstag);
@@ -721,16 +719,17 @@ public class Datenbank {
     }
 
     private void ladePruefungen(Connection connection, Abitur
-            abitur, Map<String, Schueler> schuelerMap, Map<String, Kurs> kursMap, Map<Long, Pruefung> pruefungMap) throws
-            SQLException {
-        String sql = "SELECT pruefung_id, schueler_id, kurs_bezeichnung, abiturfach, pruefungsform, pruefungsfolge FROM pruefung";
+            abitur, Map<String, Schueler> schuelerMap, Map<String, Kurs> kursMap, Map<Long, Pruefung> pruefungMap) throws SQLException {
+        String sql = "SELECT pruefung_id, schueler_id, kurs_bezeichnung, abiturfach, pruefungsform, pruefungsfolge, pruefungsanlass FROM pruefung";
 
         try (Statement statement = connection.createStatement(); ResultSet resultSet = statement.executeQuery(sql)) {
             while (resultSet.next()) {
                 long pruefungId = resultSet.getLong("pruefung_id");
                 String schuelerId = resultSet.getString("schueler_id");
                 String kursBezeichnung = resultSet.getString("kurs_bezeichnung");
+                String pruefungsform = resultSet.getString("pruefungsform");
                 String pruefungsfolge = resultSet.getString("pruefungsfolge");
+                String pruefungsanlass = resultSet.getString("pruefungsanlass");
 
                 Schueler schueler = schuelerMap.get(schuelerId);
                 Kurs kurs = kursMap.get(kursBezeichnung);
@@ -747,14 +746,16 @@ public class Datenbank {
                 Pruefung pruefung = new Pruefung(schueler, kurs, null, abiturfach); //null bei Prüfer, weil der Prüfer erst mit den Prüfungsdaten geladen wird!
                 pruefung.setPruefungId(pruefungId);
                 pruefung.setPruefungsFolge(pruefungsfolge);
+                pruefung.setPruefungsform(Pruefungsform.valueOf(pruefungsform));
+                pruefung.setPruefungsanlass(Pruefungsanlass.valueOf(pruefungsanlass));
                 abitur.addPruefung(pruefung);
                 pruefungMap.put(pruefungId, pruefung);
             }
         }
     }
 
-    private void ladePruefungsplanung(Connection connection, Map<Long, Pruefung> pruefungMap, Map<Long, Pruefungstag> pruefungstagMap, Map<String, Raum> raumMap, Map<String, Lehrer> lehrerMap) throws
-            SQLException {
+    private void ladePruefungsplanung(Connection connection, Map<Long, Pruefung> pruefungMap, Map<Long, Pruefungstag> pruefungstagMap, Map<String,
+            Raum> raumMap, Map<String, Lehrer> lehrerMap) throws SQLException {
 
         String sql = """
                 SELECT pruefung_id, pruefungstag_id, beginn, planungsspalte, raum_bezeichnung, pruefer_kuerzel, schriftfuehrer_kuerzel, vorsitz_kuerzel FROM pruefungsplanung
@@ -865,7 +866,7 @@ public class Datenbank {
     private void ladeAbiturklausuren(Connection connection, Abitur abitur, Map<Long, SchriftlicherPruefungstag> tagMap, Map<Long, Hilfsmittel> hilfsmittelMap) throws SQLException {
         String sql = """
                 SELECT k.id, k.pruefungstag_id, k.fach, k.kursart,
-                k.bearbeitungszeit, k.auswahlzeit, kh.hilfsmittel_id
+                k.bearbeitungszeit, k.auswahlzeit, k.externe_Zweitkorrektur, kh.hilfsmittel_id
                 FROM abiturklausur k
                 LEFT JOIN abiturklausur_hilfsmittel kh
                     ON k.id = kh.abiturklausur_id
@@ -893,7 +894,7 @@ public class Datenbank {
                     klausur.setId(id);
                     klausur.setBearbeitungszeit((Integer) resultSet.getObject("bearbeitungszeit"));
                     klausur.setAuswahlzeit((Integer) resultSet.getObject("auswahlzeit"));
-
+                    klausur.setExterneZweitkorrektur(Boolean.valueOf(resultSet.getString("externe_Zweitkorrektur")));
                     tag.addAbiturklausur(klausur);
                     klausurMap.put(id, klausur);
                 }
@@ -929,7 +930,7 @@ public class Datenbank {
     private void ladeAufsichtenVorbereitungsraum(Connection connection, Abitur abitur) throws SQLException {
         String sql = "SELECT raum_id, start, lehrer, pruefungstag_id FROM aufsicht INNER JOIN vorbereitungsraum ON aufsicht.raum_id = vorbereitungsraum.id";
 
-        try (Statement statement = connection.createStatement();  ResultSet rs = statement.executeQuery(sql)) {
+        try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(sql)) {
             while (rs.next()) {
                 Pruefungstag pt = abitur.findePruefungstagMitId(rs.getLong("pruefungstag_id"));
                 if (pt == null) throw new SQLException("Prüfungstag für Aufsicht nicht gefunden.");
@@ -970,8 +971,8 @@ public class Datenbank {
         }
     }
 
-    public void aendereAufsichtVorbereitungsraum(Vorbereitungsraum raum, LocalTime start, Lehrer lehrer) throws SQLException{
-        try (Connection connection = getConnection()){
+    public void aendereAufsichtVorbereitungsraum(Vorbereitungsraum raum, LocalTime start, Lehrer lehrer) throws SQLException {
+        try (Connection connection = getConnection()) {
             aendereAufsichtVorbereitungsraum(connection, raum, start, lehrer);
         }
     }
@@ -998,7 +999,7 @@ public class Datenbank {
     public void aktualisiereAbiturklausur(Abiturklausur klausur) throws SQLException {
         if (klausur.getId() == null) throw new SQLException("Die Abiturklausur wurde noch nicht gespeichert.");
 
-        String sqlUpdate = "UPDATE abiturklausur SET bearbeitungszeit = ?, auswahlzeit = ? WHERE id = ?";
+        String sqlUpdate = "UPDATE abiturklausur SET bearbeitungszeit = ?, auswahlzeit = ?, externe_Zweitkorrektur = ? WHERE id = ?";
         String sqlDelete = "DELETE FROM abiturklausur_hilfsmittel WHERE abiturklausur_id = ?";
         String sqlInsert = "INSERT INTO abiturklausur_hilfsmittel (abiturklausur_id, hilfsmittel_id) VALUES (?, ?)";
 
@@ -1010,7 +1011,8 @@ public class Datenbank {
                 try (PreparedStatement statement = connection.prepareStatement(sqlUpdate)) {
                     setInteger(statement, 1, klausur.getBearbeitungszeit());
                     setInteger(statement, 2, klausur.getAuswahlzeit());
-                    statement.setLong(3, klausur.getId());
+                    statement.setString(3, String.valueOf(Boolean.valueOf(klausur.isExterneZweitkorrektur())));
+                    statement.setLong(4, klausur.getId());
 
                     if (statement.executeUpdate() != 1)
                         throw new SQLException("Abiturklausur nicht gefunden: " + klausur.getId());
@@ -1033,9 +1035,7 @@ public class Datenbank {
                         statement.executeUpdate();
                     }
                 }
-
                 connection.commit();
-
             } catch (SQLException | RuntimeException e) {
                 connection.rollback();
                 throw e;
@@ -1277,7 +1277,7 @@ public class Datenbank {
 
     private void fuegePruefungHinzu(Connection connection, Pruefung pruefung) throws SQLException {
         String sql = """
-                INSERT INTO pruefung (schueler_id, kurs_bezeichnung, abiturfach, pruefungsform, pruefungsfolge) VALUES (?, ?, ?, ?, ?)
+                INSERT INTO pruefung (schueler_id, kurs_bezeichnung, abiturfach, pruefungsform, pruefungsfolge, pruefungsanlass) VALUES (?, ?, ?, ?, ?, ?)
                 """;
 
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
@@ -1286,21 +1286,30 @@ public class Datenbank {
             statement.setString(3, pruefung.getAbiturfach().name());
             statement.setString(4, pruefung.getPruefungsform().name());
             statement.setString(5, pruefung.getPruefungsFolge());
+            statement.setString(6, pruefung.getPruefungsanlass().name());
 
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Prüfung konnte nicht eindeutig eingefügt werden.");
             }
-
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {
                     throw new SQLException("Keine ID für neue Prüfung erzeugt.");
                 }
-
                 long pruefungId = keys.getLong(1);
                 pruefung.setPruefungId(pruefungId);
-
                 speicherePruefungsplanung(connection, pruefungId, pruefung);
             }
+        }
+    }
+
+    public void fuegePruefungenHinzu(List<Pruefung> neuePruefungen) throws SQLException {
+        try (Connection connection = getConnection()) {
+            for(Pruefung p : neuePruefungen) {
+                fuegePruefungHinzu(connection, p);
+                connection.commit();
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
         }
     }
 
@@ -1797,7 +1806,7 @@ public class Datenbank {
 
     public void fuegePruefungstagHinzu(Pruefungstag pruefungstag) throws SQLException {
         String sql = """
-                INSERT INTO pruefungstag (datum, startzeit, endzeit, anzahl_planungsspalten) VALUES (?, ?, ?, ?)
+                INSERT INTO pruefungstag (datum, startzeit, endzeit, anzahl_planungsspalten, pruefungphase) VALUES (?, ?, ?, ?, ?)
                 """;
 
         try (Connection connection = getConnection();
@@ -1806,7 +1815,7 @@ public class Datenbank {
             statement.setString(2, pruefungstag.getStartzeit().toString());
             statement.setString(3, pruefungstag.getEndzeit().toString());
             statement.setInt(4, pruefungstag.getAnzahlPlanungsspalten());
-//            statement.executeUpdate();
+            statement.setString(5, pruefungstag.getPruefungsphase().name());
 
             if (statement.executeUpdate() != 1) {
                 throw new SQLException("Der Prüfungstag konnte nicht angelegt werden.");
@@ -1839,7 +1848,7 @@ public class Datenbank {
         }
     }
 
-    public void aktualisierePruefungstag(Connection connection, Pruefungstag pruefungstag) throws SQLException {
+    private void aktualisierePruefungstag(Connection connection, Pruefungstag pruefungstag) throws SQLException {
         String sql = "UPDATE pruefungstag SET startzeit = ?, endzeit = ?, anzahl_planungsspalten = ? WHERE datum = ?";
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setString(1, pruefungstag.getStartzeit().toString());
@@ -1854,7 +1863,7 @@ public class Datenbank {
     }
 
     public void aktualisierePruefungstag(Pruefungstag pruefungstag) throws SQLException {
-        try (Connection connection = getConnection()){
+        try (Connection connection = getConnection()) {
             aktualisierePruefungstag(connection, pruefungstag);
         }
     }

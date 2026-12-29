@@ -29,10 +29,13 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
     private final Runnable planungsvorratAnsichtAktualisieren;
     private Function<Event, List<Event>> kollisionsabfrage;
     private Runnable nachPlanungsaenderung;
+    private final Pruefungphase pruefungphase;
 
-    public PruefungstagePanel(Abitur abitur, Datenbank datenbank, Runnable planungsvorratAktualisieren, Function<Event, List<Event>> kollisionsabfrage, Runnable nachPlanungsaenderung) {
+    public PruefungstagePanel(Abitur abitur, Datenbank datenbank, Runnable planungsvorratAktualisieren, Function<Event, List<Event>> kollisionsabfrage,
+                              Runnable nachPlanungsaenderung, Pruefungphase pruefungphase) {
         this.abitur = abitur;
         this.datenbank = datenbank;
+        this.pruefungphase = pruefungphase;
         this.planungsvorratAnsichtAktualisieren = planungsvorratAktualisieren;
         this.kollisionsabfrage = kollisionsabfrage;
         this.nachPlanungsaenderung = nachPlanungsaenderung;
@@ -86,7 +89,7 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         nachPlanungsaenderung.run();
     }
 
-    public void pruefungstagHinzufuegen(LocalDate datum) {
+    public void pruefungstagHinzufuegen(LocalDate datum, Pruefungphase pruefungphase) {
         if (datum == null) return;
 
         for (Pruefungstag pruefungstag : abitur.getPruefungstage()) {
@@ -95,9 +98,7 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
                 return;
             }
         }
-
-        Pruefungstag pruefungstag = new Pruefungstag(datum, AppEinstellungen.DEFAULT_STARTZEIT, AppEinstellungen.DEFAULT_ENDZEIT, AppEinstellungen.DEFAULT_ANZAHL_PLANUNGSSPALTEN);
-
+        Pruefungstag pruefungstag = new Pruefungstag(datum, AppEinstellungen.DEFAULT_STARTZEIT, AppEinstellungen.DEFAULT_ENDZEIT, AppEinstellungen.DEFAULT_ANZAHL_PLANUNGSSPALTEN, pruefungphase);
         try {
             datenbank.fuegePruefungstagHinzu(pruefungstag);
             abitur.addPruefungstag(pruefungstag);
@@ -301,7 +302,7 @@ public class PruefungstagePanel extends JPanel implements PruefungsKartenAktione
         tabbedPane.removeAll();
         matrixPanels.clear();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy");
-        for (Pruefungstag pruefungstag : abitur.getPruefungstage()) {
+        for (Pruefungstag pruefungstag : abitur.gibPruefungstage(pruefungphase)) {
             PlanungsMatrixPanel matrixPanel = new PlanungsMatrixPanel(abitur, pruefungstag, kollisionsabfrage);
             matrixPanel.setzNachSpalteHinzufuegen(this::planungsspalteHinzufuegen);
             matrixPanel.setzeNachSpalteEntfernen(this::planungsspalteEntfernen);
